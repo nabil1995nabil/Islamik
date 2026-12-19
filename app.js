@@ -53,8 +53,8 @@
   ];
   const playerState = {
     reciter: read("islamik:reciter:v1", "ar.alafasy"),
-    repeat: Number(read("islamik:repeat:v1", 1)),
-    speed: Number(read("islamik:speed:v1", 1)),
+    repeat: [0, 1, 2, 3, 5].includes(Number(read("islamik:repeat:v1", 1))) ? Number(read("islamik:repeat:v1", 1)) : 1,
+    speed: [0.75, 1, 1.25, 1.5].includes(Number(read("islamik:speed:v1", 1))) ? Number(read("islamik:speed:v1", 1)) : 1,
     currentIndex: -1,
     currentSurah: 0,
     repeatRuns: 0,
@@ -161,7 +161,8 @@
     reciterSelect.innerHTML = RECITERS.map(function (reciter) {
       return '<option value="' + reciter.id + '">' + esc(reciter.name) + '</option>';
     }).join("");
-    reciterSelect.value = RECITERS.some(function (r) { return r.id === playerState.reciter; }) ? playerState.reciter : RECITERS[0].id;
+    playerState.reciter = RECITERS.some(function (r) { return r.id === playerState.reciter; }) ? playerState.reciter : RECITERS[0].id;
+    reciterSelect.value = playerState.reciter;
     dock.querySelector("#playerRepeat").value = String(playerState.repeat);
     dock.querySelector("#playerSpeed").value = String(playerState.speed);
 
@@ -279,6 +280,7 @@
     view.querySelectorAll("[data-action='play-ayah']").forEach(function (button) {
       const active = Number(button.dataset.ayahIndex) === playerState.currentIndex && state.selected === playerState.currentSurah;
       button.classList.toggle("is-active", active);
+      button.textContent = active && !playerState.audio.paused ? "Ⅱ" : "▶";
     });
   }
   function updatePlayerTrack() {
@@ -500,6 +502,7 @@
       (number === 114 ? " disabled" : "") + '>السورة التالية</button></footer></article>' +
       '<div class="reader-integrity-note">تم تحميل ' + ar(ayahs.length) +
       ' آية. يُرجى مراجعة المصحف المعتمد عند التحقق أو الطباعة.</div>';
+    refreshPlayingHighlight();
     const pending = state.pendingAyah;
     if (pending > 0) {
       state.pendingAyah = 0;
