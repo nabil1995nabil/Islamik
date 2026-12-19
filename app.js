@@ -39,6 +39,31 @@
     bookmarks: Array.isArray(read(KEYS.bookmarks, [])) ? read(KEYS.bookmarks, []) : [],
     fontSize: 29, requestId: 0
   };
+
+  const RECITERS = [
+    { id: "ar.alafasy", name: "مشاري راشد العفاسي", bitrate: 128 },
+    { id: "ar.husary", name: "محمود خليل الحصري", bitrate: 128 },
+    { id: "ar.minshawi", name: "محمد صديق المنشاوي", bitrate: 128 },
+    { id: "ar.abdulbasit", name: "عبد الباسط عبد الصمد", bitrate: 192 },
+    { id: "ar.sudais", name: "عبد الرحمن السديس", bitrate: 192 },
+    { id: "ar.shuraim", name: "سعود الشريم", bitrate: 128 },
+    { id: "ar.ajamy", name: "أحمد بن علي العجمي", bitrate: 128 },
+    { id: "ar.muhammadayoub", name: "محمد أيوب", bitrate: 128 },
+    { id: "ar.hudhaify", name: "علي الحذيفي", bitrate: 128 }
+  ];
+  const playerState = {
+    reciter: read("islamik:reciter:v1", "ar.alafasy"),
+    repeat: Number(read("islamik:repeat:v1", 1)),
+    speed: Number(read("islamik:speed:v1", 1)),
+    currentIndex: -1,
+    currentSurah: 0,
+    repeatRuns: 0,
+    audio: new Audio(),
+    dock: null,
+    seeking: false
+  };
+  playerState.audio.preload = "none";
+  playerState.audio.volume = 1;
   const otherPages = {
     listen: ["التلاوات", "أنصت بقلبك", "قسم الاستماع إلى القرآن الكريم، مع اختيار القارئ والسورة والتحكم في التشغيل.", "♫", "سيُضاف مشغّل الصوت وقائمة القرّاء بعد ربط مصادر التلاوات والتحقق من روابطها."],
     tafsir: ["التفسير والمعاني", "تدبّر وفهم", "قسم لعرض معاني الآيات والتفاسير المعتمدة بطريقة منظمة وسهلة القراءة.", "۝", "ستضاف مصادر تفسير موثوقة مع توضيح اسم المصدر، دون خلط نص القرآن بنص التفسير."],
@@ -88,6 +113,275 @@
         else el.removeAttribute("aria-current");
       }
     });
+  }
+
+
+  function ensurePlayerDock() {
+    if (document.getElementById("audioPlayerDock")) {
+      playerState.dock = document.getElementById("audioPlayerDock");
+      return;
+    }
+    const dock = document.createElement("section");
+    dock.className = "audio-player-dock";
+    dock.id = "audioPlayerDock";
+    dock.hidden = true;
+    dock.setAttribute("aria-label", "مشغّل تلاوة القرآن");
+    dock.innerHTML =
+      '<div class="audio-player-main">' +
+        '<div class="player-track">' +
+          '<div class="player-cover" aria-hidden="true"><span>♫</span></div>' +
+          '<div class="player-track-copy"><strong id="playerTrackTitle">جاهز للتلاوة</strong><span id="playerTrackMeta">اختر آية للبدء</span></div>' +
+        '</div>' +
+        '<div class="player-options">' +
+          '<label><span>القارئ</span><select id="playerReciter" aria-label="اختيار القارئ"></select></label>' +
+          '<label><span>تكرار الآية</span><select id="playerRepeat" aria-label="عدد مرات تكرار الآية">' +
+            '<option value="1">مرة واحدة</option><option value="2">مرتان</option><option value="3">3 مرات</option><option value="5">5 مرات</option><option value="0">مستمر</option>' +
+          '</select></label>' +
+          '<label class="player-speed"><span>السرعة</span><select id="playerSpeed" aria-label="سرعة التلاوة">' +
+            '<option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option>' +
+          '</select></label>' +
+        '</div>' +
+        '<div class="player-controls">' +
+          '<button type="button" class="player-control-button" data-player="previous" aria-label="الآية السابقة" title="الآية السابقة">⏮</button>' +
+          '<button type="button" class="player-play-button" data-player="toggle" aria-label="تشغيل" title="تشغيل أو إيقاف">▶</button>' +
+          '<button type="button" class="player-control-button" data-player="next" aria-label="الآية التالية" title="الآية التالية">⏭</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="player-progress-row">' +
+        '<span id="playerCurrentTime">٠:٠٠</span>' +
+        '<input id="playerSeek" type="range" min="0" max="1000" value="0" step="1" aria-label="موضع التلاوة">' +
+        '<span id="playerDuration">٠:٠٠</span>' +
+        '<button type="button" class="player-close-button" data-player="close" aria-label="إخفاء المشغّل" title="إخفاء المشغّل">×</button>' +
+      '</div>' +
+      '<p class="player-status" id="playerStatus" aria-live="polite"></p>';
+    document.body.appendChild(dock);
+    playerState.dock = dock;
+
+    const reciterSelect = dock.querySelector("#playerReciter");
+    reciterSelect.innerHTML = RECITERS.map(function (reciter) {
+      return '<option value="' + reciter.id + '">' + esc(reciter.name) + '</option>';
+    }).join("");
+    reciterSelect.value = RECITERS.some(function (r) { return r.id === playerState.reciter; }) ? playerState.reciter : RECITERS[0].id;
+    dock.querySelector("#playerRepeat").value = String(playerState.repeat);
+    dock.querySelector("#playerSpeed").value = String(playerState.speed);
+
+    reciterSelect.addEventListener("change", function () {
+      playerState.reciter = reciterSelect.value;
+      write("islamik:reciter:v1", playerState.reciter);
+      if (playerState.currentIndex >= 0) {
+        const wasPlaying = !playerState.audio.paused;
+        const position = Number(playerState.audio.currentTime) || 0;
+        startPlayerAyah(playerState.currentIndex, wasPlaying, true, position);
+      }
+    });
+    dock.querySelector("#playerRepeat").addEventListener("change", function (event) {
+      playerState.repeat = Number(event.target.value);
+      playerState.repeatRuns = 0;
+      write("islamik:repeat:v1", playerState.repeat);
+      updatePlayerStatus();
+    });
+    dock.querySelector("#playerSpeed").addEventListener("change", function (event) {
+      playerState.speed = Number(event.target.value) || 1;
+      playerState.audio.playbackRate = playerState.speed;
+      write("islamik:speed:v1", playerState.speed);
+    });
+    const seek = dock.querySelector("#playerSeek");
+    seek.addEventListener("input", function () {
+      playerState.seeking = true;
+      const duration = playerState.audio.duration;
+      if (Number.isFinite(duration) && duration > 0) {
+        playerState.audio.currentTime = duration * Number(seek.value) / 1000;
+      }
+      updatePlayerTimes();
+    });
+    seek.addEventListener("change", function () { playerState.seeking = false; });
+    dock.addEventListener("click", function (event) {
+      const button = event.target.closest("[data-player]");
+      if (!button) return;
+      const action = button.dataset.player;
+      if (action === "toggle") togglePlayer();
+      else if (action === "previous") movePlayer(-1);
+      else if (action === "next") movePlayer(1);
+      else if (action === "close") hidePlayer();
+    });
+
+    const audio = playerState.audio;
+    audio.addEventListener("play", function () { updatePlayerButton(); setPlayerVisible(true); });
+    audio.addEventListener("pause", updatePlayerButton);
+    audio.addEventListener("timeupdate", updatePlayerTimes);
+    audio.addEventListener("loadedmetadata", updatePlayerTimes);
+    audio.addEventListener("durationchange", updatePlayerTimes);
+    audio.addEventListener("waiting", function () { setPlayerStatus("جارٍ تحميل الصوت..."); });
+    audio.addEventListener("canplay", function () { updatePlayerStatus(); });
+    audio.addEventListener("ended", handleAudioEnded);
+    audio.addEventListener("error", function () {
+      setPlayerStatus("تعذّر تحميل هذه التلاوة. جرّب قارئاً آخر أو تحقق من الاتصال.");
+      updatePlayerButton();
+    });
+    audio.playbackRate = playerState.speed;
+  }
+
+  function setPlayerVisible(visible) {
+    ensurePlayerDock();
+    playerState.dock.hidden = !visible;
+    document.body.classList.toggle("player-visible", Boolean(visible));
+  }
+  function setPlayerStatus(message) {
+    const el = playerState.dock && playerState.dock.querySelector("#playerStatus");
+    if (el) el.textContent = message || "";
+  }
+  function updatePlayerStatus() {
+    const text = playerState.repeat === 0 ? "تكرار الآية باستمرار" :
+      playerState.repeat > 1 ? "تكرار الآية " + ar(playerState.repeat) + " مرات" : "الانتقال تلقائياً إلى الآية التالية";
+    setPlayerStatus(text);
+  }
+  function updatePlayerButton() {
+    if (!playerState.dock) return;
+    const button = playerState.dock.querySelector('[data-player="toggle"]');
+    const playing = !playerState.audio.paused;
+    button.textContent = playing ? "Ⅱ" : "▶";
+    button.setAttribute("aria-label", playing ? "إيقاف مؤقت" : "تشغيل");
+    button.title = playing ? "إيقاف مؤقت" : "تشغيل";
+    playerState.dock.classList.toggle("is-playing", playing);
+  }
+  function timeLabel(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) seconds = 0;
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return ar(mins) + ":" + String(secs).padStart(2, "0").replace(/[0-9]/g, function (digit) { return "٠١٢٣٤٥٦٧٨٩"[Number(digit)]; });
+  }
+  function updatePlayerTimes() {
+    if (!playerState.dock) return;
+    const audio = playerState.audio;
+    const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+    const current = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+    playerState.dock.querySelector("#playerCurrentTime").textContent = timeLabel(current);
+    playerState.dock.querySelector("#playerDuration").textContent = timeLabel(duration);
+    const seek = playerState.dock.querySelector("#playerSeek");
+    if (!playerState.seeking) seek.value = duration > 0 ? String(Math.round(current / duration * 1000)) : "0";
+  }
+  function scrollToPlayingAyah() {
+    const el = document.getElementById("ayah-" + (playerState.currentIndex + 1));
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("ayah-is-playing");
+    }
+  }
+  function refreshPlayingHighlight() {
+    view.querySelectorAll(".ayah-item.ayah-is-playing").forEach(function (item) {
+      item.classList.remove("ayah-is-playing");
+    });
+    const data = state.cache.get(playerState.currentSurah);
+    const ayah = data && data.ayahs[playerState.currentIndex];
+    if (!ayah) return;
+    const el = document.getElementById("ayah-" + Number(ayah.numberInSurah));
+    if (el) el.classList.add("ayah-is-playing");
+    view.querySelectorAll("[data-action='play-ayah']").forEach(function (button) {
+      const active = Number(button.dataset.ayahIndex) === playerState.currentIndex && state.selected === playerState.currentSurah;
+      button.classList.toggle("is-active", active);
+    });
+  }
+  function updatePlayerTrack() {
+    const data = state.cache.get(playerState.currentSurah);
+    const ayah = data && data.ayahs[playerState.currentIndex];
+    if (!playerState.dock || !ayah) return;
+    const surah = state.surahs.find(function (item) { return Number(item.number) === playerState.currentSurah; });
+    playerState.dock.querySelector("#playerTrackTitle").textContent = "سورة " + (surah ? surah.name.replace(/^سُورَةُ?\s*/, "") : "") + " · الآية " + ar(ayah.numberInSurah);
+    const reciter = RECITERS.find(function (item) { return item.id === playerState.reciter; }) || RECITERS[0];
+    playerState.dock.querySelector("#playerTrackMeta").textContent = reciter.name;
+    updatePlayerStatus();
+    updatePlayerButton();
+  }
+  function hidePlayer() {
+    if (!playerState.dock) return;
+    playerState.audio.pause();
+    playerState.dock.hidden = true;
+    document.body.classList.remove("player-visible");
+  }
+  function startPlayerAyah(index, autoplay, preservePosition, startAt) {
+    ensurePlayerDock();
+    const surahData = state.cache.get(state.selected);
+    if (!surahData || !surahData.ayahs[index]) {
+      toast("افتح السورة وانتظر تحميل آياتها أولاً.");
+      return;
+    }
+    playerState.currentSurah = state.selected;
+    playerState.currentIndex = index;
+    playerState.repeatRuns = 0;
+    const ayah = surahData.ayahs[index];
+    const reciter = RECITERS.find(function (item) { return item.id === playerState.reciter; }) || RECITERS[0];
+    const audio = playerState.audio;
+    const source = "https://cdn.islamic.network/quran/audio/" + reciter.bitrate + "/" + reciter.id + "/" + Number(ayah.number) + ".mp3";
+    audio.pause();
+    audio.src = source;
+    audio.playbackRate = playerState.speed;
+    audio.load();
+    updatePlayerTrack();
+    updatePlayerTimes();
+    setPlayerVisible(true);
+    refreshPlayingHighlight();
+    scrollToPlayingAyah();
+    if (preservePosition && Number.isFinite(startAt)) {
+      audio.addEventListener("loadedmetadata", function restorePosition() {
+        audio.removeEventListener("loadedmetadata", restorePosition);
+        if (Number.isFinite(audio.duration)) audio.currentTime = Math.min(startAt, Math.max(0, audio.duration - 0.25));
+        if (autoplay) audio.play().catch(function () { setPlayerStatus("اضغط تشغيل لبدء التلاوة."); });
+      });
+    } else if (autoplay) {
+      audio.play().then(function () { updatePlayerButton(); }).catch(function () {
+        setPlayerStatus("اضغط تشغيل لبدء التلاوة.");
+      });
+    } else {
+      updatePlayerButton();
+      setPlayerStatus("جاهز للتشغيل");
+    }
+    write(KEYS.last, { surah: state.selected, ayah: Number(ayah.numberInSurah) });
+  }
+  function togglePlayer() {
+    ensurePlayerDock();
+    const audio = playerState.audio;
+    if (playerState.currentIndex < 0) {
+      const data = state.cache.get(state.selected);
+      if (data) startPlayerAyah(0, true);
+      else toast("حمّل السورة أولاً ثم ابدأ التلاوة.");
+      return;
+    }
+    if (audio.paused) {
+      audio.play().then(updatePlayerButton).catch(function () { setPlayerStatus("تعذّر بدء الصوت. حاول مرة أخرى."); });
+    } else audio.pause();
+  }
+  function movePlayer(direction) {
+    const data = state.cache.get(playerState.currentSurah || state.selected);
+    if (!data || playerState.currentIndex < 0) {
+      const current = state.cache.get(state.selected);
+      if (current) startPlayerAyah(direction < 0 ? current.ayahs.length - 1 : 0, true);
+      else toast("افتح سورة أولاً.");
+      return;
+    }
+    const target = playerState.currentIndex + direction;
+    if (target >= 0 && target < data.ayahs.length) {
+      state.selected = playerState.currentSurah;
+      startPlayerAyah(target, true);
+      return;
+    }
+    const nextSurah = playerState.currentSurah + (direction > 0 ? 1 : -1);
+    if (nextSurah < 1 || nextSurah > 114) {
+      playerState.audio.pause();
+      setPlayerStatus(direction > 0 ? "انتهت سورة الناس." : "هذه أول آية في سورة الفاتحة.");
+      return;
+    }
+    loadSurah(nextSurah, { playerIndex: direction > 0 ? 0 : -1, autoplay: true });
+  }
+  function handleAudioEnded() {
+    if (playerState.repeat === 0 || playerState.repeatRuns < playerState.repeat - 1) {
+      playerState.repeatRuns += 1;
+      playerState.audio.currentTime = 0;
+      playerState.audio.play().catch(function () { setPlayerStatus("اضغط تشغيل لمتابعة التكرار."); });
+      updatePlayerStatus();
+      return;
+    }
+    playerState.repeatRuns = 0;
+    movePlayer(1);
   }
 
   function renderQuranShell() {
