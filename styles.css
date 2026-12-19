@@ -1,0 +1,186 @@
+:root {
+  color-scheme: light;
+  --ink: #20372f;
+  --ink-soft: #66786f;
+  --green: #28745b;
+  --green-dark: #1d5b46;
+  --green-pale: #edf5ef;
+  --green-wash: #f5f9f5;
+  --cream: #fbfcf9;
+  --line: #e8eee8;
+  --gold: #b99558;
+  --shadow: 0 18px 50px rgba(39, 75, 57, .07);
+  font-family: "DM Sans", "Noto Naskh Arabic", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; min-width: 320px; color: var(--ink); background: #fff; }
+button, a { font: inherit; }
+button { cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+.site-shell { min-height: 100vh; padding-bottom: 94px; background: linear-gradient(180deg, #fff 0%, #fbfdfb 62%, #f8fbf8 100%); }
+.topbar { height: 78px; position: sticky; top: 0; z-index: 30; background: rgba(255,255,255,.91); border-bottom: 1px solid rgba(231,238,232,.85); backdrop-filter: blur(16px); }
+.topbar-inner { height: 100%; max-width: 1440px; margin: auto; padding: 0 36px; display: flex; justify-content: space-between; align-items: center; }
+.topbar-start, .topbar-end { display: flex; align-items: center; gap: 16px; }
+.icon-button { width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 14px; display: inline-grid; place-items: center; color: var(--ink); background: #fff; transition: .2s ease; }
+.icon-button:hover { border-color: #cbdccf; background: var(--green-wash); color: var(--green); }
+.menu-lines { width: 17px; display: grid; gap: 4px; }
+.menu-lines i { display: block; height: 1.7px; border-radius: 3px; background: currentColor; }
+.menu-lines i:nth-child(2) { width: 12px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; }
+.brand-mark { width: 39px; height: 39px; display: grid; place-items: center; border-radius: 13px; color: #fff; background: linear-gradient(145deg, #438a6d, #205b46); box-shadow: 0 7px 16px rgba(38,105,78,.18); }
+.brand-mark svg { width: 28px; height: 28px; }
+.brand-copy { display: grid; gap: 1px; }
+.brand-copy strong { font-size: 17px; letter-spacing: .2px; color: #264b3a; }
+.brand-copy small { color: #87958c; font-family: "Noto Naskh Arabic", serif; font-size: 11px; }
+.topbar-note { color: #8b9a91; font-family: "Noto Naskh Arabic", serif; font-size: 14px; }
+.search-trigger svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.layout { max-width: 1440px; margin: 0 auto; padding: 0 28px; display: grid; grid-template-columns: 260px minmax(0,1fr); gap: 28px; align-items: start; }
+.sidebar { min-height: calc(100vh - 78px); padding: 34px 0 28px; display: flex; flex-direction: column; position: sticky; top: 78px; border-left: 1px solid var(--line); }
+.sidebar-heading { padding: 0 18px 20px; display: flex; align-items: baseline; justify-content: space-between; color: #344d40; font-size: 14px; font-weight: 700; }
+.sidebar-caption { font-size: 11px; font-weight: 400; color: #a0aca4; }
+.side-nav { display: grid; gap: 6px; padding: 0 10px; }
+.side-link { min-height: 48px; border: 0; border-radius: 13px; padding: 0 14px; display: flex; align-items: center; gap: 13px; text-align: right; color: #718077; background: transparent; font-size: 13px; transition: .2s ease; }
+.side-link:hover { background: #f5f8f5; color: var(--green); }
+.side-link.is-active { color: var(--green-dark); background: #edf5ef; font-weight: 700; }
+.nav-icon { width: 25px; height: 25px; display: grid; place-items: center; border-radius: 9px; color: #6e917c; background: rgba(255,255,255,.8); font-family: "Noto Naskh Arabic", serif; font-size: 18px; }
+.side-link.is-active .nav-icon { color: var(--green); background: #fff; }
+.sidebar-bottom { margin-top: auto; padding: 25px 17px 0; }
+.sidebar-quote { position: relative; padding: 18px 16px 15px; background: linear-gradient(145deg,#f2f7f1,#fbfcf8); border: 1px solid #eaf0e8; border-radius: 17px; }
+.quote-mark { position: absolute; top: 2px; right: 12px; color: #bed1c1; font-family: Georgia,serif; font-size: 35px; }
+.sidebar-quote p { margin: 10px 0 7px; color: #42634f; font-family: "Noto Naskh Arabic",serif; font-size: 18px; }
+.sidebar-quote small { color: #9aa79d; font-size: 10px; }
+.version-label { display: block; margin: 17px 5px 0; color: #aab5ad; font-size: 9px; letter-spacing: 1.4px; text-align: center; }
+.main-content { min-width: 0; padding: 35px 0 55px; outline: none; }
+.page-view { max-width: 950px; margin: 0 auto; }
+.home-page { display: grid; gap: 38px; }
+.welcome-panel { min-height: 350px; padding: 40px 46px 25px; position: relative; display: grid; grid-template-columns: minmax(0,1.15fr) minmax(240px,.85fr); align-items: center; overflow: hidden; border: 1px solid #edf2ec; border-radius: 27px; background: radial-gradient(circle at 14% 25%,rgba(229,240,229,.65),transparent 33%), linear-gradient(115deg,#fbfdf9 0%,#f2f7f1 52%,#f8faf5 100%); box-shadow: var(--shadow); }
+.welcome-copy { position: relative; z-index: 2; padding-bottom: 18px; }
+.eyebrow { display: inline-flex; align-items: center; gap: 9px; color: #66846f; font-family: "Noto Naskh Arabic",serif; font-size: 14px; }
+.eyebrow-dot { width: 6px; height: 6px; border-radius: 50%; background: #b99a62; box-shadow: 0 0 0 4px rgba(185,154,98,.12); }
+.welcome-copy h1 { margin: 17px 0 13px; color: #294d3b; font-family: "Noto Naskh Arabic",serif; font-size: clamp(37px,4.1vw,55px); line-height: 1.35; font-weight: 600; }
+.welcome-copy h1 em { color: #669276; font-style: normal; }
+.welcome-copy p { max-width: 400px; margin: 0; color: #7b8c80; font-family: "Noto Naskh Arabic",serif; font-size: 17px; line-height: 1.9; }
+.primary-button { margin-top: 25px; min-width: 155px; height: 47px; padding: 0 16px 0 11px; border: 0; border-radius: 13px; display: inline-flex; align-items: center; justify-content: space-between; gap: 22px; color: #fff; background: linear-gradient(120deg,#367c5e,#225d46); box-shadow: 0 9px 18px rgba(36,104,75,.17); font-family: "Noto Naskh Arabic",serif; font-size: 15px; transition: transform .2s, box-shadow .2s; }
+.primary-button:hover { transform: translateY(-2px); box-shadow: 0 12px 22px rgba(36,104,75,.23); }
+.button-arrow { width: 27px; height: 27px; display: grid; place-items: center; border-radius: 9px; background: rgba(255,255,255,.16); font-family: sans-serif; }
+.welcome-art { min-height: 260px; position: relative; display: grid; place-items: center; }
+.art-orbit { position: absolute; width: 230px; height: 230px; border: 1px solid rgba(100,145,112,.17); border-radius: 50%; }
+.orbit-one { transform: scaleX(.73) rotate(35deg); }
+.orbit-two { transform: scaleX(.73) rotate(-35deg); }
+.book-glow { position: absolute; width: 180px; height: 180px; border-radius: 50%; background: rgba(185,207,181,.28); filter: blur(23px); }
+.book-illustration { position: relative; z-index: 1; width: 190px; height: 150px; transform: rotate(-7deg); filter: drop-shadow(0 17px 13px rgba(44,83,57,.17)); }
+.book-cover { position: absolute; inset: 5px 9px 13px 13px; border: 7px solid #356d50; border-radius: 7px 15px 15px 7px; background: linear-gradient(145deg,#528466,#285b43); transform: perspective(450px) rotateY(-13deg); }
+.book-frame { position: absolute; inset: 9px; border: 1px solid rgba(230,210,158,.8); border-radius: 3px 9px 9px 3px; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #f3e8c9; }
+.book-frame span { font-family: "Noto Naskh Arabic",serif; font-size: 30px; line-height: 1.2; }
+.book-frame i { width: 55px; height: 1px; margin: 5px 0; background: rgba(237,220,174,.7); }
+.book-frame b { font-family: "Noto Naskh Arabic",serif; font-size: 13px; font-weight: 500; }
+.book-frame small { margin-top: 2px; font-family: "Noto Naskh Arabic",serif; color: #ddcda8; font-size: 9px; }
+.book-pages { position: absolute; z-index: -1; left: 1px; right: 4px; bottom: 4px; height: 15px; border-radius: 0 0 8px 8px; background: repeating-linear-gradient(180deg,#f9f6e9 0,#f9f6e9 2px,#e6e1d0 3px,#f9f6e9 4px); transform: skewY(-3deg); }
+.art-star { position: absolute; color: #b89a60; }
+.star-a { top: 37px; right: 32px; font-size: 27px; }
+.star-b { bottom: 45px; left: 32px; font-size: 19px; color: #83a58b; }
+.welcome-bottom { grid-column: 1/-1; display: flex; align-items: center; gap: 12px; color: #a0ada2; font-family: "Noto Naskh Arabic",serif; font-size: 12px; }
+.welcome-line { width: 38px; height: 1px; background: #c5d4c5; }
+.section-block { display: grid; gap: 17px; }
+.section-heading { display: flex; justify-content: space-between; align-items: end; }
+.section-kicker { color: #9aa99d; font-size: 11px; letter-spacing: .25px; }
+.section-heading h2, .continue-copy h2 { margin: 3px 0 0; color: #304b3b; font-family: "Noto Naskh Arabic",serif; font-size: 23px; font-weight: 600; }
+.section-symbol { color: #a5bea8; font-size: 27px; }
+.section-hint { color: #a3afa5; font-family: "Noto Naskh Arabic",serif; font-size: 12px; }
+.verse-card { min-height: 164px; padding: 28px 25px 22px; position: relative; overflow: hidden; border: 1px solid #e8efe7; border-radius: 20px; background: linear-gradient(112deg,#f8fbf6,#f0f6ef); text-align: center; }
+.verse-decoration { position: absolute; top: -18px; right: 14px; color: rgba(105,151,116,.1); font-size: 110px; }
+.verse-text { position: relative; margin: 6px 0 17px; color: #3b664b; font-family: "Noto Naskh Arabic",serif; font-size: clamp(22px,3vw,30px); line-height: 1.8; }
+.verse-meta { display: inline-flex; justify-content: center; align-items: center; gap: 11px; color: #94a396; font-family: "Noto Naskh Arabic",serif; font-size: 12px; }
+.meta-separator { width: 3px; height: 3px; border-radius: 50%; background: #b3c4b5; }
+.quick-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 13px; }
+.quick-card { min-height: 157px; position: relative; padding: 17px 16px; border: 1px solid #eaf0ea; border-radius: 17px; display: flex; flex-direction: column; align-items: flex-start; text-align: right; background: #fff; transition: .2s ease; }
+.quick-card:hover { transform: translateY(-3px); border-color: #d5e4d6; box-shadow: 0 13px 25px rgba(43,83,58,.07); }
+.quick-quran { background: linear-gradient(145deg,#f2f8f2,#fff); }
+.quick-icon { width: 35px; height: 35px; margin-bottom: 12px; display: grid; place-items: center; border-radius: 11px; color: #477d5b; background: #edf5ee; font-family: "Noto Naskh Arabic",serif; font-size: 21px; }
+.quick-title { color: #3c5545; font-family: "Noto Naskh Arabic",serif; font-size: 15px; font-weight: 600; }
+.quick-desc { margin-top: 4px; color: #9aa69d; font-family: "Noto Naskh Arabic",serif; font-size: 11px; }
+.quick-arrow { position: absolute; bottom: 15px; left: 15px; color: #9ab49e; font-size: 16px; }
+.continue-card { padding: 20px 23px; border: 1px solid #edf0e8; border-radius: 18px; display: flex; align-items: center; gap: 17px; background: #fff; }
+.continue-icon { width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center; border-radius: 14px; color: #62866b; background: #f0f6ef; font-size: 28px; }
+.continue-copy { flex: 1; }
+.continue-copy h2 { font-size: 18px; }
+.continue-copy p { margin: 5px 0 0; color: #929f95; font-family: "Noto Naskh Arabic",serif; font-size: 12px; line-height: 1.8; }
+.text-button { padding: 8px 0 8px 4px; border: 0; color: #4d8060; background: none; white-space: nowrap; font-family: "Noto Naskh Arabic",serif; font-size: 13px; }
+.text-button span { margin-right: 5px; }
+.page-footer { padding: 0 3px 7px; display: flex; justify-content: space-between; color: #aab5ac; font-family: "Noto Naskh Arabic",serif; font-size: 11px; }
+.bottom-nav { position: fixed; z-index: 40; right: 0; bottom: 0; left: 0; min-height: 76px; padding: 8px max(18px,calc((100vw - 720px)/2)) max(8px,env(safe-area-inset-bottom)); border-top: 1px solid rgba(230,237,230,.95); display: flex; justify-content: space-between; align-items: center; gap: 8px; background: rgba(255,255,255,.95); box-shadow: 0 -10px 30px rgba(44,74,51,.035); backdrop-filter: blur(18px); }
+.bottom-link { min-width: 65px; min-height: 55px; padding: 4px 12px; border: 0; border-radius: 13px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; color: #9aa79d; background: transparent; font-family: "Noto Naskh Arabic",serif; font-size: 10px; transition: .2s; }
+.bottom-link:hover { color: var(--green); background: #f7faf7; }
+.bottom-link.is-active { color: #2e7455; background: #f0f6f0; font-weight: 700; }
+.bottom-icon { font-family: "Noto Naskh Arabic",serif; font-size: 21px; line-height: 1.1; }
+.drawer-scrim { display: none; }
+.search-panel { position: fixed; z-index: 60; inset: 0; padding: 20px; display: none; align-items: flex-start; justify-content: center; background: rgba(25,43,33,.24); backdrop-filter: blur(4px); }
+.search-panel.is-open { display: flex; }
+.search-panel-card { width: min(100%,480px); margin-top: 12vh; padding: 23px; border: 1px solid var(--line); border-radius: 20px; background: #fff; box-shadow: var(--shadow); }
+.search-panel-heading { display: flex; justify-content: space-between; align-items: center; }
+.search-panel-heading h2 { margin: 0; font-family: "Noto Naskh Arabic",serif; font-size: 21px; }
+.search-panel-card p { color: #87968b; font-family: "Noto Naskh Arabic",serif; font-size: 13px; }
+.search-placeholder { min-height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; display: flex; align-items: center; gap: 10px; color: #9aa69c; background: #fafcf9; font-family: "Noto Naskh Arabic",serif; font-size: 13px; }
+.search-placeholder span:first-child { font-size: 22px; }
+.destination-page { min-height: 55vh; padding: 35px 0; }
+.destination-hero { padding: 38px; border: 1px solid #eaf0e9; border-radius: 25px; background: linear-gradient(120deg,#f3f8f3,#fff); }
+.destination-eyebrow { color: #8da493; font-size: 11px; }
+.destination-hero h1 { margin: 9px 0; color: #31523e; font-family: "Noto Naskh Arabic",serif; font-size: 35px; }
+.destination-hero p { max-width: 560px; margin: 0; color: #7d8e82; font-family: "Noto Naskh Arabic",serif; line-height: 2; }
+.destination-note { margin-top: 20px; padding: 20px; border: 1px dashed #dce8dc; border-radius: 17px; color: #8c9b90; background: #fbfdfb; font-family: "Noto Naskh Arabic",serif; line-height: 1.9; }
+.destination-mark { width: 47px; height: 47px; display: grid; place-items: center; border-radius: 15px; color: #4f8261; background: #eaf3eb; font-family: "Noto Naskh Arabic",serif; font-size: 26px; }
+body.sidebar-hidden .layout { grid-template-columns: minmax(0,1fr); }
+body.sidebar-hidden .sidebar { display: none; }
+
+@media (max-width: 980px) {
+  .layout { padding: 0 22px; grid-template-columns: 225px minmax(0,1fr); gap: 21px; }
+  .welcome-panel { padding-right: 32px; padding-left: 30px; }
+  .quick-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 760px) {
+  .topbar { height: 67px; }
+  .topbar-inner { padding: 0 16px; }
+  .topbar-note { display: none; }
+  .layout { display: block; padding: 0 15px; }
+  .sidebar { position: fixed; z-index: 55; top: 0; right: 0; bottom: 0; width: min(300px,86vw); min-height: 0; padding: 28px 0 22px; border: 0; background: #fff; box-shadow: -20px 0 50px rgba(31,59,42,.1); transform: translateX(110%); transition: transform .25s ease; }
+  body.drawer-open .sidebar { transform: translateX(0); }
+  .drawer-scrim { position: fixed; z-index: 50; inset: 0; background: rgba(24,42,31,.28); backdrop-filter: blur(2px); }
+  body.drawer-open .drawer-scrim { display: block; }
+  .main-content { padding: 19px 0 35px; }
+  .home-page { gap: 27px; }
+  .welcome-panel { min-height: 0; padding: 27px 23px 19px; grid-template-columns: minmax(0,1fr) 115px; border-radius: 22px; }
+  .welcome-copy h1 { font-size: 35px; }
+  .welcome-copy p { font-size: 14px; }
+  .welcome-art { min-height: 190px; transform: scale(.75); transform-origin: center; }
+  .welcome-bottom { font-size: 10px; }
+  .verse-card { padding: 22px 15px 18px; }
+  .verse-text { font-size: 23px; }
+  .section-heading h2 { font-size: 21px; }
+  .quick-grid { gap: 10px; }
+  .quick-card { min-height: 145px; padding: 14px; }
+  .continue-card { padding: 16px; flex-wrap: wrap; gap: 12px; }
+  .continue-copy { min-width: calc(100% - 60px); }
+  .text-button { margin-right: 55px; }
+  .page-footer { font-size: 10px; }
+  .bottom-nav { min-height: 72px; padding: 6px 7px max(7px,env(safe-area-inset-bottom)); gap: 2px; }
+  .bottom-link { flex: 1; min-width: 0; min-height: 53px; padding: 3px 2px; font-size: 9px; }
+  .bottom-icon { font-size: 20px; }
+  .destination-page { padding: 15px 0; }
+  .destination-hero { padding: 25px 21px; border-radius: 21px; }
+  .destination-hero h1 { font-size: 29px; }
+}
+@media (max-width: 420px) {
+  .brand-copy strong { font-size: 15px; }
+  .brand-copy small { font-size: 10px; }
+  .icon-button { width: 39px; height: 39px; }
+  .welcome-panel { grid-template-columns: minmax(0,1fr) 82px; padding-right: 18px; padding-left: 18px; }
+  .welcome-copy h1 { font-size: 30px; }
+  .welcome-copy p { font-size: 13px; }
+  .welcome-art { transform: scale(.58); margin-right: -28px; }
+  .primary-button { min-width: 142px; }
+  .quick-title { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
