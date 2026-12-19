@@ -172,12 +172,21 @@
     dock.querySelector("#playerSpeed").value = String(playerState.speed);
 
     reciterSelect.addEventListener("change", function () {
-      playerState.reciter = reciterSelect.value;
+      const previousReciter = RECITERS.find(function (item) { return item.id === playerState.reciter; }) || RECITERS[0];
+      const nextReciter = RECITERS.find(function (item) { return item.id === reciterSelect.value; }) || RECITERS[0];
+      const switchingPlaybackMode = previousReciter.mode === "surah" || nextReciter.mode === "surah";
+      playerState.reciter = nextReciter.id;
       write("islamik:reciter:v1", playerState.reciter);
       if (playerState.currentIndex >= 0) {
         const wasPlaying = !playerState.audio.paused;
         const position = Number(playerState.audio.currentTime) || 0;
-        startPlayerAyah(playerState.currentIndex, wasPlaying, true, position, playerState.currentSurah);
+        startPlayerAyah(
+          playerState.currentIndex,
+          wasPlaying,
+          !switchingPlaybackMode,
+          switchingPlaybackMode ? undefined : position,
+          playerState.currentSurah
+        );
       }
     });
     dock.querySelector("#playerRepeat").addEventListener("change", function (event) {
