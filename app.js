@@ -172,7 +172,7 @@
       if (playerState.currentIndex >= 0) {
         const wasPlaying = !playerState.audio.paused;
         const position = Number(playerState.audio.currentTime) || 0;
-        startPlayerAyah(playerState.currentIndex, wasPlaying, true, position);
+        startPlayerAyah(playerState.currentIndex, wasPlaying, true, position, playerState.currentSurah);
       }
     });
     dock.querySelector("#playerRepeat").addEventListener("change", function (event) {
@@ -207,8 +207,8 @@
     });
 
     const audio = playerState.audio;
-    audio.addEventListener("play", function () { updatePlayerButton(); setPlayerVisible(true); });
-    audio.addEventListener("pause", updatePlayerButton);
+    audio.addEventListener("play", function () { updatePlayerButton(); refreshPlayingHighlight(); setPlayerVisible(true); });
+    audio.addEventListener("pause", function () { updatePlayerButton(); refreshPlayingHighlight(); });
     audio.addEventListener("timeupdate", updatePlayerTimes);
     audio.addEventListener("loadedmetadata", updatePlayerTimes);
     audio.addEventListener("durationchange", updatePlayerTimes);
@@ -300,14 +300,15 @@
     playerState.dock.hidden = true;
     document.body.classList.remove("player-visible");
   }
-  function startPlayerAyah(index, autoplay, preservePosition, startAt) {
+  function startPlayerAyah(index, autoplay, preservePosition, startAt, surahNumber) {
     ensurePlayerDock();
-    const surahData = state.cache.get(state.selected);
+    const targetSurah = Number(surahNumber) || state.selected;
+    const surahData = state.cache.get(targetSurah);
     if (!surahData || !surahData.ayahs[index]) {
       toast("افتح السورة وانتظر تحميل آياتها أولاً.");
       return;
     }
-    playerState.currentSurah = state.selected;
+    playerState.currentSurah = targetSurah;
     playerState.currentIndex = index;
     playerState.repeatRuns = 0;
     const ayah = surahData.ayahs[index];
@@ -362,8 +363,7 @@
     }
     const target = playerState.currentIndex + direction;
     if (target >= 0 && target < data.ayahs.length) {
-      state.selected = playerState.currentSurah;
-      startPlayerAyah(target, true);
+      startPlayerAyah(target, true, false, undefined, playerState.currentSurah);
       return;
     }
     const nextSurah = playerState.currentSurah + (direction > 0 ? 1 : -1);
