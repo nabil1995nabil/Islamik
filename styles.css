@@ -184,3 +184,129 @@ body.sidebar-hidden .sidebar { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* Quran reader */
+.quran-page { display:grid; gap:20px; }
+.quran-page-heading { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:2px 2px 4px; }
+.quran-page-heading h1 { margin:4px 0 2px; color:#2b4d3a; font-family:"Noto Naskh Arabic",serif; font-size:31px; font-weight:600; }
+.quran-page-heading p { margin:0; color:#87968b; font-family:"Noto Naskh Arabic",serif; font-size:14px; }
+.reader-index-toggle { min-height:43px; padding:0 15px; border:1px solid #dce9dd; border-radius:13px; display:inline-flex; align-items:center; gap:9px; color:#356d4f; background:#f5faf5; font-family:"Noto Naskh Arabic",serif; font-size:13px; }
+.reader-index-toggle:hover { background:#edf5ed; }
+.quran-reader-layout { display:grid; grid-template-columns:258px minmax(0,1fr); align-items:start; gap:18px; position:relative; }
+.surah-index { position:sticky; top:96px; max-height:calc(100vh - 120px); min-height:520px; padding:17px 13px 12px; border:1px solid #e8eee7; border-radius:19px; background:#fff; display:flex; flex-direction:column; overflow:hidden; }
+.index-header { display:flex; align-items:center; justify-content:space-between; padding:0 4px 13px; }
+.index-header h2 { margin:3px 0 0; color:#31543e; font-family:"Noto Naskh Arabic",serif; font-size:19px; }
+.index-close { display:none; width:34px; height:34px; border:0; border-radius:10px; color:#6e8174; background:#f4f8f4; font-size:22px; }
+.surah-filter-wrap { min-height:43px; padding:0 11px; border:1px solid #e6ede6; border-radius:12px; display:flex; align-items:center; gap:8px; color:#8da091; background:#fafcfa; }
+.surah-filter-wrap span { font-size:22px; }
+.surah-filter-wrap input { width:100%; min-width:0; border:0; outline:0; color:#355442; background:transparent; font-family:"Noto Naskh Arabic",serif; font-size:12px; }
+.surah-filter-wrap input::placeholder { color:#a8b2aa; }
+.index-count { padding:12px 4px 8px; color:#9aa79d; font-family:"Noto Naskh Arabic",serif; font-size:11px; }
+.surah-list { min-height:0; flex:1; overflow-y:auto; overscroll-behavior:contain; padding:0 2px 4px; scrollbar-width:thin; scrollbar-color:#d9e5da transparent; }
+.surah-index-item { width:100%; min-height:53px; padding:6px 6px; border:0; border-bottom:1px solid #f0f3ef; border-radius:10px; display:flex; align-items:center; gap:10px; text-align:right; color:#5e7164; background:#fff; transition:background .18s; }
+.surah-index-item:hover { background:#f7faf7; }
+.surah-index-item.is-selected { color:#2d6848; background:#eff6ef; }
+.surah-index-number { width:29px; height:29px; flex:0 0 29px; border:1px solid #e5ece4; border-radius:9px; display:grid; place-items:center; color:#8ca193; font-size:11px; }
+.is-selected .surah-index-number { border-color:#d4e5d5; color:#36724e; background:#fff; }
+.surah-index-name { min-width:0; flex:1; display:grid; gap:1px; }
+.surah-index-name strong { overflow:hidden; color:inherit; font-family:"Noto Naskh Arabic",serif; font-size:13px; font-weight:600; white-space:nowrap; text-overflow:ellipsis; }
+.surah-index-name small { color:#a0aaa2; font-size:9px; }
+.surah-index-count { color:#a1ada3; font-size:10px; }
+.index-empty,.index-error { padding:20px 10px; color:#9a7768; text-align:center; font-family:"Noto Naskh Arabic",serif; font-size:12px; line-height:1.8; }
+.index-error button { display:block; margin:10px auto 0; border:0; color:#397654; background:none; font-family:inherit; }
+.reader-column { min-width:0; display:grid; gap:14px; }
+.reader-toolbar { padding:13px 15px; border:1px solid #e9efe8; border-radius:16px; display:flex; justify-content:space-between; align-items:center; gap:12px; background:#fff; }
+.surah-select-wrap { min-width:0; display:grid; gap:4px; color:#9aa79d; font-family:"Noto Naskh Arabic",serif; font-size:10px; }
+.surah-select-wrap select { max-width:280px; min-width:190px; height:36px; padding:0 10px; border:1px solid #e5ede5; border-radius:10px; outline-color:#a7c6ae; color:#365944; background:#fbfdfb; font-family:"Noto Naskh Arabic",serif; font-size:13px; }
+.font-tools { display:flex; align-items:center; gap:6px; color:#9aa79d; font-family:"Noto Naskh Arabic",serif; font-size:10px; white-space:nowrap; }
+.font-tools button { width:34px; height:33px; border:1px solid #e6ede6; border-radius:9px; color:#50745c; background:#f8fbf8; font-size:12px; font-weight:600; }
+.font-tools button:hover { background:#edf5ee; }
+.reader-content { min-width:0; }
+.reader-paper { padding:22px clamp(15px,3.2vw,38px) 24px; border:1px solid #e9eee6; border-radius:21px; background:linear-gradient(180deg,#fff 0%,#fffefa 100%); box-shadow:0 12px 34px rgba(42,74,48,.045); }
+.reader-paper-topline { padding-bottom:13px; border-bottom:1px solid #edf1e9; display:flex; justify-content:space-between; color:#a0aa9f; font-family:"Noto Naskh Arabic",serif; font-size:10px; }
+.surah-title-card { position:relative; margin:19px 0 13px; padding:20px 12px 17px; border:1px solid #e6eee4; border-radius:16px; text-align:center; background:radial-gradient(circle at 50% 0%,#f0f7ef 0%,#fbfdf9 75%); overflow:hidden; }
+.surah-title-ornament { position:absolute; top:-17px; right:17px; color:rgba(91,139,98,.12); font-size:66px; }
+.surah-title-card h2 { position:relative; margin:0; color:#315a40; font-family:"Noto Naskh Arabic",serif; font-size:27px; font-weight:600; }
+.surah-details { margin-top:7px; display:flex; justify-content:center; align-items:center; gap:9px; color:#9ba89c; font-family:"Noto Naskh Arabic",serif; font-size:11px; }
+.surah-details i { width:3px; height:3px; border-radius:50%; background:#b8c8b7; }
+.basmala { margin:15px 0 0; color:#527c5b; font-family:"Noto Naskh Arabic",serif; font-size:22px; line-height:1.8; }
+.ayah-list { --ayah-font-size:29px; padding:4px 4px 0; }
+.ayah-item { padding:18px 1px 11px; border-bottom:1px solid #f0f1e9; scroll-margin-top:105px; }
+.ayah-item:last-child { border-bottom:0; }
+.ayah-text { margin:0; color:#263e30; font-family:"Noto Naskh Arabic",serif; font-size:var(--ayah-font-size); font-weight:500; line-height:2.25; text-align:justify; text-align-last:center; overflow-wrap:anywhere; }
+.ayah-end { width:32px; height:32px; margin:0 4px; border:1px solid #d9e6d7; border-radius:50%; display:inline-grid; place-items:center; vertical-align:middle; color:#5f8567; background:#f6faf5; font-family:"Noto Naskh Arabic",serif; font-size:12px; white-space:nowrap; }
+.ayah-actions { min-height:29px; margin-top:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; color:#a3ada4; font-family:"Noto Naskh Arabic",serif; font-size:10px; }
+.ayah-bookmark { padding:5px 9px; border:1px solid transparent; border-radius:9px; display:inline-flex; align-items:center; gap:5px; color:#93a094; background:transparent; font-family:"Noto Naskh Arabic",serif; font-size:10px; }
+.ayah-bookmark:hover { border-color:#e4ede3; color:#477a55; background:#f8fbf7; }
+.ayah-bookmark.is-saved { color:#a17d3f; background:#fcf8ed; }
+.reader-end-controls { margin-top:22px; padding-top:16px; border-top:1px solid #edf1e9; display:flex; justify-content:space-between; align-items:center; gap:8px; color:#9ba89d; font-family:"Noto Naskh Arabic",serif; font-size:11px; }
+.reader-page-button,.reader-soft-button,.reader-primary-button,.reader-remove-button { min-height:36px; padding:0 12px; border:1px solid #e4ece3; border-radius:10px; color:#4b7656; background:#f7faf6; font-family:"Noto Naskh Arabic",serif; font-size:11px; }
+.reader-page-button:disabled { opacity:.38; cursor:not-allowed; }
+.reader-primary-button { border-color:#2f7250; color:#fff; background:#2f7250; }
+.reader-remove-button { border-color:transparent; color:#a16c60; background:#fbf5f3; }
+.reader-integrity-note,.quran-source-note { margin:0; color:#a1aca2; font-family:"Noto Naskh Arabic",serif; font-size:10px; line-height:1.8; text-align:center; }
+.quran-source-note a { color:#568262; text-decoration:underline; text-underline-offset:3px; }
+.reader-loading { min-height:280px; padding:28px; border:1px solid #edf1eb; border-radius:18px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:12px; color:#91a095; background:#fff; font-family:"Noto Naskh Arabic",serif; font-size:13px; text-align:center; }
+.reader-loading.compact { min-height:100px; border:0; background:transparent; }
+.reader-loading strong { color:#587561; font-size:16px; }
+.loading-spinner { width:28px; height:28px; border:2px solid #e2ece2; border-top-color:#50815a; border-radius:50%; animation:reader-spin .8s linear infinite; }
+@keyframes reader-spin { to { transform:rotate(360deg); } }
+.reader-error,.empty-bookmarks { padding:35px 20px; border:1px dashed #dfe9dc; border-radius:18px; color:#849487; background:#fbfdfb; text-align:center; font-family:"Noto Naskh Arabic",serif; }
+.reader-error>span,.empty-bookmarks>span { color:#9eb9a0; font-size:38px; }
+.reader-error h2,.empty-bookmarks h2 { margin:8px 0; color:#42664c; font-size:19px; }
+.reader-error p,.empty-bookmarks p { font-size:12px; line-height:1.9; }
+.reader-toast { position:fixed; z-index:80; right:50%; bottom:92px; max-width:calc(100vw - 36px); padding:11px 16px; border:1px solid #dce9dc; border-radius:12px; color:#3e684b; background:#fff; box-shadow:0 10px 30px rgba(33,65,42,.13); font-family:"Noto Naskh Arabic",serif; font-size:12px; opacity:0; pointer-events:none; transform:translate(50%,10px); transition:.2s ease; }
+.reader-toast.is-visible { opacity:1; transform:translate(50%,0); }
+.ayah-highlight { border-radius:12px; background:#f2f8ef; }
+.bookmarks-page { display:grid; gap:17px; }
+.bookmark-count { color:#92a395; font-family:"Noto Naskh Arabic",serif; font-size:12px; }
+.saved-ayah-list { display:grid; gap:12px; }
+.saved-ayah-card { padding:18px; border:1px solid #e8efe6; border-radius:17px; background:#fff; }
+.saved-ayah-meta,.saved-ayah-actions { display:flex; align-items:center; justify-content:space-between; gap:10px; color:#91a093; font-family:"Noto Naskh Arabic",serif; font-size:11px; }
+.saved-ayah-card p { margin:14px 0; color:#304c38; font-family:"Noto Naskh Arabic",serif; font-size:23px; line-height:2; }
+.index-backdrop { display:none; }
+
+@media (max-width:980px) {
+  .quran-reader-layout { grid-template-columns:230px minmax(0,1fr); gap:13px; }
+  .surah-index { padding-right:9px; padding-left:9px; }
+  .reader-paper { padding-right:20px; padding-left:20px; }
+  .ayah-list { --ayah-font-size:27px; }
+}
+@media (max-width:760px) {
+  .quran-page { gap:14px; }
+  .quran-page-heading h1 { font-size:26px; }
+  .quran-page-heading p { max-width:230px; font-size:12px; }
+  .reader-index-toggle { min-height:39px; padding:0 11px; font-size:11px; white-space:nowrap; }
+  .quran-reader-layout { display:block; }
+  .surah-index { position:fixed; z-index:56; top:0; right:0; bottom:0; width:min(330px,88vw); max-height:none; min-height:0; padding:24px 14px calc(90px + env(safe-area-inset-bottom)); border:0; border-radius:0; box-shadow:-18px 0 45px rgba(25,53,34,.12); transform:translateX(110%); transition:transform .24s ease; }
+  .index-open .surah-index { transform:translateX(0); }
+  .index-close { display:block; }
+  .index-backdrop { position:fixed; z-index:54; inset:0; display:block; background:rgba(26,45,32,.3); opacity:0; visibility:hidden; transition:.2s; }
+  .index-open .index-backdrop { opacity:1; visibility:visible; }
+  .reader-toolbar { padding:10px; align-items:end; gap:7px; }
+  .surah-select-wrap { flex:1; }
+  .surah-select-wrap select { width:100%; min-width:0; max-width:none; font-size:12px; }
+  .font-tools { gap:4px; }
+  .font-tools span { display:none; }
+  .font-tools button { width:32px; height:32px; }
+  .reader-paper { padding:15px 13px 18px; border-radius:17px; }
+  .surah-title-card { margin-top:14px; padding:17px 8px 14px; }
+  .surah-title-card h2 { font-size:23px; }
+  .basmala { font-size:19px; }
+  .ayah-list { --ayah-font-size:26px; padding:2px 1px; }
+  .ayah-item { padding-top:15px; }
+  .ayah-text { line-height:2.12; }
+  .reader-end-controls { flex-wrap:wrap; }
+  .reader-page-button { padding:0 8px; font-size:10px; }
+  .reader-toast { bottom:83px; }
+  .saved-ayah-card p { font-size:20px; }
+}
+@media (max-width:390px) {
+  .quran-page-heading { align-items:flex-start; }
+  .quran-page-heading p { max-width:190px; }
+  .reader-index-toggle { gap:5px; padding:0 8px; font-size:10px; }
+  .reader-paper { padding-right:10px; padding-left:10px; }
+  .ayah-list { --ayah-font-size:24px; }
+  .ayah-text { line-height:2.05; }
+  .reader-page-button { min-height:33px; }
+}
