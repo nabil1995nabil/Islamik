@@ -448,11 +448,13 @@
       updatePlayerButton();
       setPlayerStatus("جاهز للتشغيل");
     }
-    write(KEYS.last, {
-      surah: targetSurah,
-      ayah: Number(ayah.numberInSurah),
-      page: Number(ayah.page) || state.readerPage
-    });
+    saveReadingProgress(
+      targetSurah,
+      Number(ayah.numberInSurah),
+      Number(ayah.page) || state.readerPage,
+      Number(ayah.number),
+      (surahData.surah && surahData.surah.name) || (state.surahs.find(function (item) { return Number(item.number) === targetSurah; }) || {}).name
+    );
   }
   function togglePlayer() {
     ensurePlayerDock();
@@ -627,6 +629,62 @@
     if (target) target.innerHTML = '<div class="reader-error"><span aria-hidden="true">⌁</span><h2>لم نتمكن من تحميل السورة</h2><p>' +
       esc(message) + '</p><button type="button" class="reader-primary-button" data-action="retry-surah">إعادة المحاولة</button></div>';
   }
+  function saveReadingProgress(surahNumber, ayahNumber, pageNumber, globalAyah, surahName) {
+    const surah = state.surahs.find(function (item) { return Number(item.number) === Number(surahNumber); });
+    const progress = {
+      surah: Number(surahNumber) || 1,
+      ayah: Math.max(1, Number(ayahNumber) || 1),
+      page: Math.min(604, Math.max(1, Number(pageNumber) || state.readerPage || 1)),
+      globalAyah: Math.max(0, Number(globalAyah) || 0),
+      surahName: surahName || (surah && surah.name) || "سورة",
+      updatedAt: Date.now()
+    };
+    progress.percent = progress.globalAyah > 0
+      ? Math.min(100, Math.max(0, progress.globalAyah / 6236 * 100))
+      : Math.min(100, progress.page / 604 * 100);
+    write(KEYS.last, progress);
+    return progress;
+  }
+
+  function getReadingProgress() {
+    const saved = read(KEYS.last, {});
+    if (!saved || !Number(saved.surah)) return null;
+    return {
+      surah: Math.min(114, Math.max(1, Number(saved.surah) || 1)),
+      ayah: Math.max(1, Number(saved.ayah) || 1),
+      page: Math.min(604, Math.max(1, Number(saved.page) || 1)),
+      globalAyah: Math.max(0, Number(saved.globalAyah) || 0),
+      surahName: String(saved.surahName || "سورة"),
+      percent: Math.min(100, Math.max(0, Number(saved.percent) || (Number(saved.page) / 604 * 100)))
+    };
+  }
+
+  function renderHomeProgressCard() {
+    const card = view.querySelector(".continue-card");
+    if (!card) return;
+    const copy = card.querySelector(".continue-copy");
+    const button = card.querySelector(".text-button");
+    const progress = getReadingProgress();
+    if (!copy || !button) return;
+    if (!progress) {
+      copy.innerHTML = '<span class="section-kicker">رحلتك مع القرآن</span><h2>ابدأ رحلتك مع القرآن</h2><p>احفظ موضعك تلقائياً أثناء القراءة، وعد إليه في أي وقت من هذا الجهاز.</p>';
+      button.dataset.page = "quran";
+      button.removeAttribute("data-action");
+      button.innerHTML = 'ابدأ القراءة <span>←</span>';
+      return;
+    }
+    const percent = progress.percent.toFixed(1).replace(/\.0$/, "");
+    copy.innerHTML = '<span class="section-kicker">متابعة وردك اليومي</span><h2>أكمل من حيث وصلت</h2>' +
+      '<p>آخر موضع محفوظ: ' + esc(progress.surahName) + ' · الآية ' + ar(progress.ayah) +
+      ' · الصفحة ' + ar(progress.page) + ' من ٦٠٤</p>' +
+      '<div class="reading-progress-track" role="progressbar" aria-label="تقدم القراءة في القرآن" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + percent + '">' +
+      '<span style="width:' + percent + '%"></span></div>' +
+      '<small class="reading-progress-caption">أنجزت تقريباً ' + ar(Math.round(progress.percent)) + '٪ من المصحف</small>';
+    button.removeAttribute("data-page");
+    button.dataset.action = "continue-reading";
+    button.innerHTML = 'متابعة القراءة <span>←</span>';
+  }
+
   function bookmarked(surah, ayah) {
     return state.bookmarks.some(function (item) { return item.id === surah + ":" + ayah; });
   }
@@ -679,10 +737,12 @@
       const active = playerState.currentSurah === surahNumber && playerState.currentIndex === ayahNumber - 1;
       flow += '<span class="ayah-unit" id="ayah-' + surahNumber + '-' + ayahNumber + '">' +
         '<span class="ayah-reading-text' + (active ? ' is-current-reading' : '') + '" role="button" tabindex="0" data-action="play-ayah" data-surah="' +
-        surahNumber + '" data-ayah-index="' + (ayahNumber - 1) + '" aria-label="تشغيل سورة ' + esc(surahName) + ' الآية ' + ar(ayahNumber) + '">' +
-        esc(ayah.text) + '</span><button type="button" class="ayah-end' + (saved ? ' is-saved' : '') +
-        '" data-action="bookmark-ayah" data-surah="' + surahNumber + '" data-ayah="' + ayahNumber + '" aria-pressed="' + saved +
-        '" aria-label="حفظ الآية ' + ar(ayahNumber) + '">' + ar(ayahNumber) + '</button></span> ';
+        surahNumber + '" data-ayah-index="' + (ayahNumber - 1) + '" data-global-ayah="' + Number(ayah.number) + '" aria-label="تشغيل سورة ' + esc(surahName) + ' الآية ' + ar(ayahNumber) + '">' +
+        esc(ayah.text) + '</span><span class="ayah-end" aria-hidden="true">' + ar(ayahNumber) + '</span>' +
+        '<button type="button" class="ayah-bookmark-toggle' + (saved ? ' is-saved' : '') +
+        '" data-action="bookmark-ayah" data-surah="' + surahNumber + '" data-ayah="' + ayahNumber +
+        '" aria-pressed="' + saved + '" aria-label="' + (saved ? 'إزالة الآية من المحفوظات' : 'حفظ الآية') +
+        '" title="' + (saved ? 'إزالة من الآيات المحفوظة' : 'حفظ الآية') + '">' + (saved ? '★' : '☆') + '</button></span> ';
     });
     if (paragraphOpen) flow += "</p>";
 
@@ -707,7 +767,17 @@
       surah: Number(first.surah && first.surah.number) || state.selected,
       ayah: Number(first.numberInSurah) || 1
     });
-    write(KEYS.last, { surah: progressVerse.surah, ayah: progressVerse.ayah, page: pageNumber });
+    const progressAyah = ayahs.find(function (item) {
+      return Number(item.surah && item.surah.number) === Number(progressVerse.surah) &&
+        Number(item.numberInSurah) === Number(progressVerse.ayah);
+    }) || first;
+    saveReadingProgress(
+      progressVerse.surah,
+      progressVerse.ayah,
+      pageNumber,
+      Number(progressAyah.number) || 0,
+      (progressAyah.surah && progressAyah.surah.name) || firstSurahName
+    );
     refreshPlayingHighlight();
 
     if (focusVerse) {
@@ -827,16 +897,24 @@
     } else readerError("تعذّر تحميل فهرس السور. تحقق من اتصال الإنترنت ثم أعد المحاولة.");
   }
   function renderBookmarks() {
-    const items = state.bookmarks;
+    const items = state.bookmarks.slice().sort(function (a, b) {
+      return Number(b.savedAt || 0) - Number(a.savedAt || 0);
+    });
+    const progress = getReadingProgress();
+    const progressCard = progress
+      ? '<article class="saved-reading-card"><div><span class="section-kicker">آخر موضع قراءة</span><h3>' + esc(progress.surahName) +
+        '</h3><p>الآية ' + ar(progress.ayah) + ' · الصفحة ' + ar(progress.page) + ' من ٦٠٤</p></div>' +
+        '<button type="button" class="reader-soft-button" data-action="continue-reading">متابعة القراءة</button></article>'
+      : "";
     const list = items.length ? items.map(function (item) {
       return '<article class="saved-ayah-card"><div class="saved-ayah-meta"><span>' + esc(item.surahName) +
         '</span><span>الآية ' + ar(item.ayahNumber) + '</span></div><p>' + esc(item.text) +
         '</p><div class="saved-ayah-actions"><button type="button" class="reader-soft-button" data-action="open-bookmark" data-surah="' +
         Number(item.surahNumber) + '" data-ayah="' + Number(item.ayahNumber) + '">العودة إلى الآية</button>' +
         '<button type="button" class="reader-remove-button" data-action="remove-bookmark" data-id="' + esc(item.id) + '">إزالة</button></div></article>';
-    }).join("") : '<div class="empty-bookmarks"><span>☆</span><h2>لا توجد آيات محفوظة بعد</h2><p>اضغط على علامة الحفظ أسفل أي آية لتجدها هنا.</p><button class="reader-primary-button" type="button" data-page="quran">افتح المصحف</button></div>';
-    view.innerHTML = '<section class="destination-page bookmarks-page"><div class="section-heading"><div><span class="section-kicker">مواضعك المختارة</span><h2>العلامات المحفوظة</h2></div><span class="bookmark-count">' +
-      ar(items.length) + ' آية</span></div><div class="saved-ayah-list">' + list + '</div></section>';
+    }).join("") : '<div class="empty-bookmarks"><span>☆</span><h2>لا توجد آيات محفوظة بعد</h2><p>اضغط على نجمة الحفظ بجانب رقم الآية لتجدها هنا.</p><button class="reader-primary-button" type="button" data-page="quran">افتح المصحف</button></div>';
+    view.innerHTML = '<section class="destination-page bookmarks-page"><div class="section-heading"><div><span class="section-kicker">مواضعك المختارة</span><h2>الآيات المحفوظة</h2></div><span class="bookmark-count">' +
+      ar(items.length) + ' آية</span></div>' + progressCard + '<div class="saved-ayah-list">' + list + '</div></section>';
   }
   function toggleBookmark(surahNumber, ayahNumber) {
     const surahData = state.cache.get(surahNumber);
@@ -855,7 +933,7 @@
     } else {
       state.bookmarks.unshift({
         id: id, surahNumber: surahNumber, surahName: surah.name,
-        ayahNumber: ayahNumber, text: ayah.text
+        ayahNumber: ayahNumber, text: ayah.text, savedAt: Date.now()
       });
       toast("حُفظت الآية في علاماتك.");
     }
@@ -866,7 +944,10 @@
   function setPage(page, updateLocation) {
     const valid = ["home", "quran", "bookmarks", "listen", "tafsir", "settings"];
     const selected = valid.includes(page) ? page : "home";
-    if (selected === "home") view.innerHTML = homeMarkup;
+    if (selected === "home") {
+      view.innerHTML = homeMarkup;
+      renderHomeProgressCard();
+    }
     else if (selected === "quran") renderQuranPage();
     else if (selected === "bookmarks") renderBookmarks();
     else {
@@ -892,7 +973,12 @@
     const control = event.target.closest("[data-action]");
     if (!control) return;
     const action = control.dataset.action;
-    if (action === "play-ayah") {
+    if (action === "continue-reading") {
+      const progress = getReadingProgress();
+      state.selected = progress ? progress.surah : 1;
+      state.pendingAyah = progress ? progress.ayah : 1;
+      setPage("quran", true);
+    } else if (action === "play-ayah") {
       const surahNumber = Number(control.dataset.surah) || state.selected;
       const ayahIndex = Number(control.dataset.ayahIndex);
       if (state.cache.has(surahNumber)) startPlayerAyah(ayahIndex, true, false, undefined, surahNumber);
@@ -961,6 +1047,7 @@
       if (!visible || (!playerState.audio.paused && playerState.follow)) return;
       const surahNumber = Number(visible.dataset.surah);
       const ayahNumber = Number(visible.dataset.ayahIndex) + 1;
+      const globalAyah = Number(visible.dataset.globalAyah) || 0;
       if (!surahNumber || !ayahNumber) return;
       if (state.selected !== surahNumber) {
         state.selected = surahNumber;
@@ -969,8 +1056,10 @@
         renderIndex();
       }
       const saved = read(KEYS.last, {});
-      if (Number(saved.surah) === surahNumber && Number(saved.ayah) === ayahNumber && Number(saved.page) === state.readerPage) return;
-      write(KEYS.last, { surah: surahNumber, ayah: ayahNumber, page: state.readerPage });
+      if (Number(saved.surah) === surahNumber && Number(saved.ayah) === ayahNumber &&
+          Number(saved.page) === state.readerPage && Number(saved.globalAyah) === globalAyah) return;
+      const surah = state.surahs.find(function (item) { return Number(item.number) === surahNumber; });
+      saveReadingProgress(surahNumber, ayahNumber, state.readerPage, globalAyah, surah && surah.name);
     }, 320);
   }, { passive: true });
 
