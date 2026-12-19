@@ -388,7 +388,7 @@
     view.innerHTML =
       '<section class="quran-page" aria-label="قارئ القرآن الكريم">' +
         '<div class="quran-page-heading"><div><span class="section-kicker">المصحف الشريف</span><h1>القرآن الكريم</h1><p>اقرأ بتأنٍ، وتدبّر في آيات الله.</p></div>' +
-          '<button type="button" class="reader-index-toggle" data-action="toggle-index" aria-expanded="false"><span aria-hidden="true">☷</span> فهرس السور</button></div>' +
+          '<div class="reader-heading-actions"><button type="button" class="reader-start-surah" data-action="play-surah"><span aria-hidden="true">▶</span> تشغيل السورة</button><button type="button" class="reader-index-toggle" data-action="toggle-index" aria-expanded="false"><span aria-hidden="true">☷</span> فهرس السور</button></div></div>' +
         '<div class="quran-reader-layout"><div class="index-backdrop" data-action="close-index"></div>' +
           '<aside class="surah-index" aria-label="فهرس السور"><div class="index-header"><div><span class="section-kicker">١١٤ سورة</span><h2>فهرس السور</h2></div>' +
             '<button class="index-close" type="button" data-action="close-index" aria-label="إغلاق الفهرس">×</button></div>' +
@@ -483,10 +483,10 @@
       const saved = bookmarked(number, n);
       return '<article class="ayah-item" id="ayah-' + n + '"><p class="ayah-text">' + esc(ayah.text) +
         ' <span class="ayah-end" aria-label="الآية ' + ar(n) + '">' + ar(n) + '</span></p>' +
-        '<div class="ayah-actions"><span>الآية ' + ar(n) + '</span><button type="button" class="ayah-bookmark' +
+        '<div class="ayah-actions"><span>الآية ' + ar(n) + '</span><div class="ayah-action-buttons"><button type="button" class="ayah-play-button" data-action="play-ayah" data-ayah-index="' + (Number(ayah.numberInSurah) - 1) + '" aria-label="استمع إلى الآية ' + ar(n) + '" title="استمع إلى الآية">' + (playerState.currentSurah === number && playerState.currentIndex === Number(ayah.numberInSurah) - 1 ? "Ⅱ" : "▶") + '</button><button type="button" class="ayah-bookmark' +
         (saved ? " is-saved" : "") + '" data-action="bookmark-ayah" data-surah="' + number + '" data-ayah="' + n +
         '" aria-pressed="' + saved + '"><span aria-hidden="true">' + (saved ? "★" : "☆") +
-        '</span><span>' + (saved ? "محفوظة" : "حفظ الآية") + '</span></button></div></article>';
+        '</span><span>' + (saved ? "محفوظة" : "حفظ الآية") + '</span></button></div></div></article>';
     }).join("");
     target.innerHTML = '<article class="reader-paper"><div class="reader-paper-topline"><span>المصحف الشريف</span><span>سورة رقم ' +
       ar(number) + '</span></div><header class="surah-title-card"><span class="surah-title-ornament" aria-hidden="true">۞</span><h2>' +
@@ -509,7 +509,8 @@
       }, 120);
     }
   }
-  async function loadSurah(value) {
+  async function loadSurah(value, options) {
+    options = options || {};
     const number = Math.min(114, Math.max(1, Number(value) || 1));
     state.selected = number;
     state.requestId += 1;
@@ -518,7 +519,13 @@
     if (select) select.value = String(number);
     renderIndex();
     write(KEYS.last, { surah: number, ayah: 1 });
-    if (state.cache.has(number)) { renderReader(state.cache.get(number)); return; }
+    if (state.cache.has(number)) {
+      const cachedData = state.cache.get(number);
+      renderReader(cachedData);
+      if (Number.isInteger(options.playerIndex)) startPlayerAyah(options.playerIndex, Boolean(options.autoplay));
+      refreshPlayingHighlight();
+      return;
+    }
     loading("جارٍ جلب آيات السورة...");
     try {
       const data = await api("/surah/" + number + "/quran-uthmani");
@@ -531,6 +538,8 @@
       }
       state.cache.set(number, data);
       renderReader(data);
+      if (Number.isInteger(options.playerIndex)) startPlayerAyah(options.playerIndex, Boolean(options.autoplay));
+      else refreshPlayingHighlight();
     } catch (error) {
       if (request === state.requestId) readerError(error.message || "تحقق من اتصال الإنترنت ثم أعد المحاولة.");
     }
@@ -602,7 +611,11 @@
     const control = event.target.closest("[data-action]");
     if (!control) return;
     const action = control.dataset.action;
-    if (action === "toggle-index") {
+    if (action === "play-ayah") {
+      startPlayerAyah(Number(control.dataset.ayahIndex), true);
+    } else if (action === "play-surah") {
+      startPlayerAyah(0, true);
+    } else if (action === "toggle-index") {
       const root = view.querySelector(".quran-page");
       const open = !root.classList.contains("index-open");
       root.classList.toggle("index-open", open);
@@ -636,7 +649,9 @@
     }
   });
   document.addEventListener("input", function (event) { if (event.target.id === "surahFilter") renderIndex(); });
-  document.addEventListener("change", function (event) { if (event.target.id === "surahSelect") loadSurah(event.target.value); });
+  document.addEventListener("change", function (event) {
+    if (event.target.id === "surahSelect") loadSurah(event.target.value);
+  });
 
   let progressTimer = 0;
   window.addEventListener("scroll", function () {
@@ -694,6 +709,7 @@
     if (root) root.classList.remove("index-open");
   });
 
+  ensurePlayerDock();
   const initial = location.hash.replace("#", "");
   setPage(["home", "quran", "bookmarks", "listen", "tafsir", "settings"].includes(initial) ? initial : "home", false);
 })();
