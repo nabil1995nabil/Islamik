@@ -10,6 +10,40 @@
   const mobile = window.matchMedia("(max-width: 760px)");
   const homeMarkup = view.innerHTML;
 
+  const AUTH_KEYS = {
+    cacheUser: "islamik:cache-user:v1",
+    guestBookmarks: "islamik:guest:bookmarks:v1",
+    guestProgress: "islamik:guest:last:v1",
+    guestImported: "islamik:guest-imported:v1"
+  };
+  const USER_CACHE_PREFIX = "islamik:user:";
+  let supabaseClient = null;
+  let activeUser = null;
+  let activeUserId = null;
+  let cloudProgressTimer = 0;
+  let authReady = false;
+  let pendingAuthSession = null;
+
+  function userCacheKey(userId, key) {
+    const suffix = key === KEYS.bookmarks ? "bookmarks" : "last";
+    return USER_CACHE_PREFIX + userId + ":" + suffix + ":v1";
+  }
+  function rawStore(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {}
+  }
+  function write(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      if (key === KEYS.bookmarks || key === KEYS.last) {
+        if (activeUserId) {
+          localStorage.setItem(userCacheKey(activeUserId, key), JSON.stringify(value));
+        } else {
+          localStorage.setItem(key === KEYS.bookmarks ? AUTH_KEYS.guestBookmarks : AUTH_KEYS.guestProgress, JSON.stringify(value));
+        }
+      }
+    } catch (_) { toast("تعذّر الحفظ على هذا الجهاز."); }
+  }
+
   function read(key, fallback) {
     try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback; }
     catch (_) { return fallback; }
@@ -68,6 +102,398 @@
   };
   playerState.audio.preload = "none";
   playerState.audio.volume = 1;
+
+  function makeEventId() {
+    if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) {
+      const r = Math.random() * 16 | 0;
+      return (c === "x" ? r : (r & 3 | 8)).toString(16);
+    });
+  }
+
+  function renderAuthArea() {
+    const area = document.getElementById("islamikAuthArea");
+    if (!area) return;
+    if (!window.supabase || !supabaseClient) {
+      area.innerHTML = '<span class="auth-unavailable">تعذّر تحميل خدمة الحساب</span>';
+      return;
+    }
+    if (activeUser) {
+      const name = activeUser.user_metadata && (activeUser.user_metadata.full_name || activeUser.user_metadata.name);
+      const email = activeUser.email || "";
+      const label = String(name || email || "مستخدم").trim();
+      const initial = esc(label.slice(0, 1).toUpperCase());
+      area.innerHTML =
+        '<div class="sidebar-auth-profile"><span class="auth-avatar" aria-hidden="true">' + initial + '</span>' +
+          '<span class="auth-user-copy"><strong>' + esc(label) + '</strong><small>' + esc(email) + '</small></span>' +
+        '</div>' +
+        '<button class="sidebar-auth-button auth-signout" type="button" data-auth-action="signout">خروج</button>';
+    } else {
+      area.innerHTML =
+        '<button class="sidebar-auth-button auth-google" type="button" data-auth-action="google">' +
+          '<span class="google-g" aria-hidden="true">G</span><span>تسجيل الدخول بـ Google</span>' +
+        '</button>' +
+        '<small class="auth-private-note">لحفظ قراءتك وعلاماتك في حسابك</small>';
+    }
+  }
+
+  function refreshCurrentPageAfterSync() {
+    const page = (location.hash || "#home").slice(1);
+    if (page === "bookmarks") renderBookmarks();
+    else if (page === "home") {
+      view.innerHTML = homeMarkup;
+      renderHomeProgressCard();
+    }
+  }
+
+  function setCacheState(bookmarks, progress) {
+    state.bookmarks = Array.isArray(bookmarks) ? bookmarks : [];
+    const saved = progress && typeof progress === "object" ? progress : {};
+    state.selected = Number(saved.surah) || 1;
+    state.pendingAyah = Number(saved.ayah) || 0;
+    state.readerPage = Number(saved.page) || 1;
+    rawStore(KEYS.bookmarks, state.bookmarks);
+    rawStore(KEYS.last, saved);
+    if (activeUserId) {
+      rawStore(userCacheKey(activeUserId, KEYS.bookmarks), state.bookmarks);
+      rawStore(userCacheKey(activeUserId, KEYS.last), saved);
+    } else {
+      rawStore(AUTH_KEYS.guestBookmarks, state.bookmarks);
+      rawStore(AUTH_KEYS.guestProgress, saved);
+    }
+  }
+
+  function cloudBookmarkToLocal(row) {
+    return {
+      id: Number(row.surah_number) + ":" + Number(row.ayah_number),
+      surahNumber: Number(row.surah_number),
+      surahName: String(row.surah_name || "سورة"),
+      ayahNumber: Number(row.ayah_number),
+      text: String(row.ayah_text || ""),
+      savedAt: Date.parse(row.created_at || "") || Date.now(),
+      globalAyahNumber: Number(row.global_ayah_number),
+      pageNumber: Number(row.page_number)
+    };
+  }
+
+  async function prepareBookmarksForCloud(items) {
+    const result = (items || []).map(function (item) { return Object.assign({}, item); });
+    const surahsToFetch = Array.from(new Set(result.filter(function (item) {
+      return !Number(item.globalAyahNumber || item.global_ayah_number) || !Number(item.pageNumber || item.page_number);
+    }).map(function (item) { return Number(item.surahNumber); })).filter(function (n) { return n >= 1 && n <= 114; }));
+    for (const surahNumber of surahsToFetch) {
+      try {
+        const data = await api("/surah/" + surahNumber + "/quran-uthmani");
+        result.forEach(function (item) {
+          if (Number(item.surahNumber) !== surahNumber) return;
+          const verse = (data.ayahs || []).find(function (ayah) {
+            return Number(ayah.numberInSurah) === Number(item.ayahNumber);
+          });
+          if (verse) {
+            item.globalAyahNumber = Number(verse.number);
+            item.pageNumber = Number(verse.page);
+            item.text = item.text || verse.text;
+            item.surahName = item.surahName || (verse.surah && verse.surah.name);
+          }
+        });
+      } catch (error) {
+        console.warn("Could not enrich a saved verse before cloud sync:", error);
+      }
+    }
+    return result;
+  }
+
+  async function pushBookmarksToCloud(items) {
+    if (!supabaseClient || !activeUserId || !items || !items.length) return { error: null };
+    const prepared = await prepareBookmarksForCloud(items);
+    const rows = prepared.filter(function (item) {
+      return Number(item.globalAyahNumber) >= 1 && Number(item.globalAyahNumber) <= 6236 &&
+        Number(item.pageNumber) >= 1 && Number(item.pageNumber) <= 604;
+    }).map(function (item) {
+      return {
+        user_id: activeUserId,
+        surah_number: Number(item.surahNumber),
+        ayah_number: Number(item.ayahNumber),
+        global_ayah_number: Number(item.globalAyahNumber),
+        page_number: Number(item.pageNumber),
+        surah_name: String(item.surahName || "سورة"),
+        ayah_text: String(item.text || ""),
+        created_at: new Date(Number(item.savedAt) || Date.now()).toISOString()
+      };
+    });
+    if (!rows.length) return { error: null };
+    return await supabaseClient.from("islamik_bookmarks")
+      .upsert(rows, { onConflict: "user_id,surah_number,ayah_number" });
+  }
+
+  async function deleteBookmarkFromCloud(item) {
+    if (!supabaseClient || !activeUserId || !item) return;
+    const { error } = await supabaseClient.from("islamik_bookmarks").delete()
+      .eq("user_id", activeUserId)
+      .eq("surah_number", Number(item.surahNumber))
+      .eq("ayah_number", Number(item.ayahNumber));
+    if (error) console.warn("Bookmark removal sync failed:", error.message);
+    else logReadingEvent("bookmark_removed", {
+      surah_number: Number(item.surahNumber), ayah_number: Number(item.ayahNumber),
+      global_ayah_number: Number(item.globalAyahNumber) || null,
+      page_number: Number(item.pageNumber) || null
+    });
+  }
+
+  function logReadingEvent(eventType, details) {
+    if (!supabaseClient || !activeUserId) return;
+    const row = Object.assign({
+      user_id: activeUserId,
+      client_event_id: makeEventId(),
+      event_type: eventType,
+      duration_seconds: 0
+    }, details || {});
+    Object.keys(row).forEach(function (key) { if (row[key] === undefined) delete row[key]; });
+    supabaseClient.from("islamik_reading_history").insert(row).then(function (result) {
+      if (result.error) console.warn("Reading history sync failed:", result.error.message);
+    }).catch(function (error) { console.warn("Reading history sync failed:", error); });
+  }
+
+  function pushProgressToCloud(progress) {
+    if (!supabaseClient || !activeUserId || !progress || !Number(progress.surah)) return;
+    const row = {
+      user_id: activeUserId,
+      surah_number: Number(progress.surah),
+      ayah_number: Math.max(1, Number(progress.ayah) || 1),
+      global_ayah_number: Math.max(1, Number(progress.globalAyah) || 1),
+      page_number: Math.min(604, Math.max(1, Number(progress.page) || 1)),
+      last_reciter_id: playerState.reciter || "ar.alafasy",
+      reading_mode: playerState.audio && !playerState.audio.paused ? "listening" : "reading",
+      last_read_at: new Date(Number(progress.updatedAt) || Date.now()).toISOString()
+    };
+    supabaseClient.from("islamik_reading_progress")
+      .upsert(row, { onConflict: "user_id" })
+      .then(function (result) {
+        if (result.error) console.warn("Reading progress sync failed:", result.error.message);
+      }).catch(function (error) { console.warn("Reading progress sync failed:", error); });
+  }
+
+  function cloudProgressToLocal(row) {
+    if (!row) return null;
+    const surahNumber = Number(row.surah_number);
+    const surah = state.surahs.find(function (item) { return Number(item.number) === surahNumber; });
+    const globalAyah = Number(row.global_ayah_number) || 1;
+    const page = Number(row.page_number) || 1;
+    return {
+      surah: surahNumber,
+      ayah: Number(row.ayah_number) || 1,
+      page: page,
+      globalAyah: globalAyah,
+      surahName: surah ? surah.name : "سورة " + surahNumber,
+      updatedAt: Date.parse(row.last_read_at || row.updated_at || "") || Date.now(),
+      percent: Math.min(100, Math.max(0, globalAyah / 6236 * 100))
+    };
+  }
+
+  async function activateAccount(user) {
+    if (!user || !user.id || !supabaseClient) return;
+    const userId = user.id;
+    if (activeUserId === userId) {
+      activeUser = user;
+      renderAuthArea();
+      return;
+    }
+
+    if (activeUserId) {
+      rawStore(userCacheKey(activeUserId, KEYS.bookmarks), state.bookmarks);
+      rawStore(userCacheKey(activeUserId, KEYS.last), read(KEYS.last, {}));
+    }
+
+    const cacheOwner = localStorage.getItem(AUTH_KEYS.cacheUser);
+    let guestBookmarks = [];
+    let guestProgress = {};
+    if (!cacheOwner) {
+      guestBookmarks = state.bookmarks.slice();
+      guestProgress = read(KEYS.last, {});
+      rawStore(AUTH_KEYS.guestBookmarks, guestBookmarks);
+      rawStore(AUTH_KEYS.guestProgress, guestProgress);
+    } else {
+      guestBookmarks = read(AUTH_KEYS.guestBookmarks, []);
+      guestProgress = read(AUTH_KEYS.guestProgress, {});
+    }
+
+    const cachedBookmarksRaw = localStorage.getItem(userCacheKey(userId, KEYS.bookmarks));
+    const cachedProgressRaw = localStorage.getItem(userCacheKey(userId, KEYS.last));
+    const hasUserCache = cachedBookmarksRaw !== null || cachedProgressRaw !== null || cacheOwner === userId;
+    let localBookmarks = hasUserCache
+      ? (read(userCacheKey(userId, KEYS.bookmarks), state.bookmarks) || [])
+      : (localStorage.getItem(AUTH_KEYS.guestImported) === "true" ? [] : guestBookmarks);
+    let localProgress = hasUserCache
+      ? read(userCacheKey(userId, KEYS.last), {})
+      : (localStorage.getItem(AUTH_KEYS.guestImported) === "true" ? {} : guestProgress);
+
+    activeUser = user;
+    activeUserId = userId;
+    localStorage.setItem(AUTH_KEYS.cacheUser, userId);
+    setCacheState(localBookmarks, localProgress);
+    renderAuthArea();
+
+    try {
+      if (!state.surahs.length) {
+        const cachedIndex = read(KEYS.surahs, null);
+        if (Array.isArray(cachedIndex) && cachedIndex.length) state.surahs = cachedIndex;
+        else state.surahs = await api("/surah");
+      }
+      const [bookmarkResult, progressResult] = await Promise.all([
+        supabaseClient.from("islamik_bookmarks").select(
+          "surah_number,ayah_number,global_ayah_number,page_number,surah_name,ayah_text,created_at"
+        ).eq("user_id", userId).order("created_at", { ascending: false }),
+        supabaseClient.from("islamik_reading_progress").select(
+          "surah_number,ayah_number,global_ayah_number,page_number,last_reciter_id,reading_mode,last_read_at,updated_at"
+        ).eq("user_id", userId).maybeSingle()
+      ]);
+
+      if (bookmarkResult.error) throw bookmarkResult.error;
+      if (progressResult.error) throw progressResult.error;
+
+      let migrationError = null;
+      const shouldImportGuest = !hasUserCache && localStorage.getItem(AUTH_KEYS.guestImported) !== "true";
+      if (shouldImportGuest && localBookmarks.length) {
+        const migrated = await pushBookmarksToCloud(localBookmarks);
+        migrationError = migrated.error || null;
+      }
+
+      const latestBookmarks = await supabaseClient.from("islamik_bookmarks").select(
+        "surah_number,ayah_number,global_ayah_number,page_number,surah_name,ayah_text,created_at"
+      ).eq("user_id", userId).order("created_at", { ascending: false });
+      if (!latestBookmarks.error) {
+        state.bookmarks = (latestBookmarks.data || []).map(cloudBookmarkToLocal);
+        write(KEYS.bookmarks, state.bookmarks);
+      }
+
+      const remoteProgress = cloudProgressToLocal(progressResult.data);
+      const localTime = Number(localProgress && localProgress.updatedAt) || 0;
+      const remoteTime = Number(remoteProgress && remoteProgress.updatedAt) || 0;
+      if (localProgress && Number(localProgress.surah) && localTime > remoteTime) {
+        pushProgressToCloud(localProgress);
+        write(KEYS.last, localProgress);
+      } else if (remoteProgress) {
+        write(KEYS.last, remoteProgress);
+        state.selected = remoteProgress.surah;
+        state.pendingAyah = remoteProgress.ayah;
+        state.readerPage = remoteProgress.page;
+      } else if (localProgress && Number(localProgress.surah)) {
+        pushProgressToCloud(localProgress);
+        write(KEYS.last, localProgress);
+      }
+
+      if (shouldImportGuest && !migrationError && !latestBookmarks.error) {
+        localStorage.setItem(AUTH_KEYS.guestImported, "true");
+      }
+      rawStore(userCacheKey(userId, KEYS.bookmarks), state.bookmarks);
+      rawStore(userCacheKey(userId, KEYS.last), read(KEYS.last, {}));
+      refreshCurrentPageAfterSync();
+    } catch (error) {
+      console.warn("Islamik cloud sync could not be completed:", error && error.message ? error.message : error);
+      toast("تم تسجيل الدخول، لكن تعذّرت المزامنة الآن. ستبقى بياناتك المحلية محفوظة.");
+    }
+    renderAuthArea();
+  }
+
+  function activateGuest() {
+    if (cloudProgressTimer) {
+      clearTimeout(cloudProgressTimer);
+      cloudProgressTimer = 0;
+    }
+    activeUser = null;
+    activeUserId = null;
+    localStorage.removeItem(AUTH_KEYS.cacheUser);
+    const guestBookmarks = read(AUTH_KEYS.guestBookmarks, []);
+    const guestProgress = read(AUTH_KEYS.guestProgress, {});
+    setCacheState(guestBookmarks, guestProgress);
+    renderAuthArea();
+    refreshCurrentPageAfterSync();
+  }
+
+  async function initializeAuthentication() {
+    const area = document.getElementById("islamikAuthArea");
+    if (!window.supabase || typeof window.supabase.createClient !== "function") {
+      renderAuthArea();
+      activateGuest();
+      return;
+    }
+    try {
+      supabaseClient = window.supabase.createClient(
+        "https://etuayfsoldimixslaqxx.supabase.co",
+        "sb_publishable_lc0bw9PcyqHUnGufUeJ8EA_7Xyj2mRm"
+      );
+      if (area) area.innerHTML = '<span class="auth-loading">جارٍ التحقق من الحساب…</span>';
+
+      const { data: sessionData, error } = await supabaseClient.auth.getSession();
+      if (error) throw error;
+      if (sessionData && sessionData.session && sessionData.session.user) {
+        await activateAccount(sessionData.session.user);
+      } else {
+        activateGuest();
+      }
+
+      const { data: authListener } = supabaseClient.auth.onAuthStateChange(function (event, session) {
+        if (!authReady) {
+          pendingAuthSession = { event: event, session: session };
+          return;
+        }
+        window.setTimeout(function () {
+          if (event === "SIGNED_OUT" || !session) {
+            activateGuest();
+          } else if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
+            activateAccount(session.user);
+          }
+        }, 0);
+      });
+      window.addEventListener("beforeunload", function () {
+        if (authListener && authListener.subscription) authListener.subscription.unsubscribe();
+      });
+      authReady = true;
+      if (pendingAuthSession) {
+        const pending = pendingAuthSession;
+        pendingAuthSession = null;
+        if (pending.event === "SIGNED_OUT" || !pending.session) activateGuest();
+        else if (pending.session.user) await activateAccount(pending.session.user);
+      }
+    } catch (error) {
+      console.warn("Supabase Auth initialization failed:", error && error.message ? error.message : error);
+      activateGuest();
+    }
+  }
+
+  async function handleAuthAction(event) {
+    const button = event.target.closest("[data-auth-action]");
+    if (!button) return;
+    const action = button.dataset.authAction;
+    button.disabled = true;
+    if (!supabaseClient) {
+      toast("خدمة الحساب غير متاحة الآن.");
+      button.disabled = false;
+      return;
+    }
+    if (action === "google") {
+      const { error } = await supabaseClient.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.origin + window.location.pathname }
+      });
+      if (error) {
+        console.warn("Google sign-in error:", error.message);
+        toast(/provider is not enabled|unsupported provider/i.test(error.message)
+          ? "يلزم تفعيل Google من إعدادات Supabase أولاً."
+          : "تعذّر بدء تسجيل الدخول: " + error.message);
+        button.disabled = false;
+      }
+    } else if (action === "signout") {
+      const { error } = await supabaseClient.auth.signOut();
+      if (error) {
+        toast("تعذّر تسجيل الخروج: " + error.message);
+        button.disabled = false;
+      } else {
+        activateGuest();
+        toast("تم تسجيل الخروج. بيانات حسابك بقيت محفوظة في السحابة.");
+      }
+    }
+  }
   const otherPages = {
     listen: ["التلاوات", "أنصت بقلبك", "استمع إلى القرآن بالقارئ الذي تفضله، وتابع الآيات مع تمييز موضع التلاوة.", "♫", "افتح المصحف واختر زر التشغيل بجوار أي آية. سيبقى المشغّل متاحاً أثناء التنقل، ويمكنك اختيار القارئ والتكرار والسرعة وتفعيل متابعة الآيات تلقائياً."],
     tafsir: ["التفسير والمعاني", "تدبّر وفهم", "قسم لعرض معاني الآيات والتفاسير المعتمدة بطريقة منظمة وسهلة القراءة.", "۝", "ستضاف مصادر تفسير موثوقة مع توضيح اسم المصدر، دون خلط نص القرآن بنص التفسير."],
@@ -412,6 +838,10 @@
     }
     const selectedIndex = fullSurahMode ? 0 : index;
     const ayah = surahData.ayahs[selectedIndex];
+    if (autoplay) logReadingEvent("started_recitation", {
+      surah_number: targetSurah, ayah_number: Number(ayah.numberInSurah) || selectedIndex + 1,
+      global_ayah_number: Number(ayah.number) || null, reciter_id: playerState.reciter
+    });
     playerState.currentSurah = targetSurah;
     playerState.currentIndex = selectedIndex;
     playerState.repeatRuns = 0;
@@ -631,6 +1061,7 @@
   }
   function saveReadingProgress(surahNumber, ayahNumber, pageNumber, globalAyah, surahName) {
     const surah = state.surahs.find(function (item) { return Number(item.number) === Number(surahNumber); });
+    const previousProgress = read(KEYS.last, {});
     const progress = {
       surah: Number(surahNumber) || 1,
       ayah: Math.max(1, Number(ayahNumber) || 1),
@@ -643,6 +1074,17 @@
       ? Math.min(100, Math.max(0, progress.globalAyah / 6236 * 100))
       : Math.min(100, progress.page / 604 * 100);
     write(KEYS.last, progress);
+    if (activeUserId) {
+      if (Number(previousProgress.page) !== progress.page || Number(previousProgress.surah) !== progress.surah) {
+        logReadingEvent("read_progress", {
+          surah_number: progress.surah, ayah_number: progress.ayah,
+          global_ayah_number: progress.globalAyah || null, page_number: progress.page
+        });
+      }
+      clearTimeout(cloudProgressTimer);
+      const progressSnapshot = Object.assign({}, progress);
+      cloudProgressTimer = window.setTimeout(function () { pushProgressToCloud(progressSnapshot); }, 1400);
+    }
     return progress;
   }
 
@@ -842,6 +1284,7 @@
       setPlayerVisible(false);
     }
     state.selected = number;
+    logReadingEvent("opened_surah", { surah_number: number });
     state.requestId += 1;
     const request = state.requestId;
     const select = document.getElementById("surahSelect");
@@ -930,13 +1373,27 @@
     if (!ayah || !surah) return;
     const id = surahNumber + ":" + ayahNumber;
     if (bookmarked(surahNumber, ayahNumber)) {
+      const removedItem = state.bookmarks.find(function (item) { return item.id === id; });
       state.bookmarks = state.bookmarks.filter(function (item) { return item.id !== id; });
+      if (removedItem) deleteBookmarkFromCloud(removedItem);
       toast("أزيلت الآية من العلامات المحفوظة.");
     } else {
       state.bookmarks.unshift({
         id: id, surahNumber: surahNumber, surahName: surah.name,
-        ayahNumber: ayahNumber, text: ayah.text, savedAt: Date.now()
+        ayahNumber: ayahNumber, text: ayah.text, savedAt: Date.now(),
+        globalAyahNumber: Number(ayah.number) || 1, pageNumber: Number(ayah.page) || state.readerPage || 1
       });
+      const savedItem = state.bookmarks[0];
+      if (savedItem) {
+        pushBookmarksToCloud([savedItem]).then(function (result) {
+          if (result && result.error) toast("حُفظت الآية على الجهاز، وتعذّرت مزامنتها الآن.");
+        });
+        logReadingEvent("bookmark_added", {
+          surah_number: surahNumber, ayah_number: ayahNumber,
+          global_ayah_number: Number(ayah.number) || null,
+          page_number: Number(ayah.page) || state.readerPage
+        });
+      }
       toast("حُفظت الآية في علاماتك.");
     }
     write(KEYS.bookmarks, state.bookmarks);
@@ -1022,7 +1479,9 @@
       state.pendingAyah = Number(control.dataset.ayah);
       setPage("quran", true);
     } else if (action === "remove-bookmark") {
+      const removedItem = state.bookmarks.find(function (item) { return item.id === control.dataset.id; });
       state.bookmarks = state.bookmarks.filter(function (item) { return item.id !== control.dataset.id; });
+      if (removedItem) deleteBookmarkFromCloud(removedItem);
       write(KEYS.bookmarks, state.bookmarks);
       renderBookmarks();
     }
@@ -1115,6 +1574,10 @@
   });
 
   ensurePlayerDock();
+  const authArea = document.getElementById("islamikAuthArea");
+  if (authArea) authArea.addEventListener("click", handleAuthAction);
   const initial = location.hash.replace("#", "");
-  setPage(["home", "quran", "bookmarks", "listen", "tafsir", "settings"].includes(initial) ? initial : "home", false);
+  initializeAuthentication().then(function () {
+    setPage(["home", "quran", "bookmarks", "listen", "tafsir", "settings"].includes(initial) ? initial : "home", false);
+  });
 })();
