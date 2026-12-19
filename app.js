@@ -372,7 +372,9 @@
       setPlayerStatus(direction > 0 ? "انتهت سورة الناس." : "هذه أول آية في سورة الفاتحة.");
       return;
     }
-    loadSurah(nextSurah, { playerIndex: direction > 0 ? 0 : -1, autoplay: true });
+    const adjacentSurah = state.surahs.find(function (item) { return Number(item.number) === nextSurah; });
+    const adjacentIndex = direction > 0 ? 0 : Math.max(0, Number(adjacentSurah && adjacentSurah.numberOfAyahs) - 1);
+    loadSurah(nextSurah, { playerIndex: adjacentIndex, autoplay: true });
   }
   function handleAudioEnded() {
     if (playerState.repeat === 0 || playerState.repeatRuns < playerState.repeat - 1) {
