@@ -390,8 +390,12 @@
     try {
       if (!state.surahs.length) {
         const cachedIndex = read(KEYS.surahs, null);
-        if (Array.isArray(cachedIndex) && cachedIndex.length) state.surahs = cachedIndex;
-        else state.surahs = await api("/surah");
+        if (Array.isArray(cachedIndex) && cachedIndex.length) {
+          state.surahs = cachedIndex;
+        } else {
+          try { state.surahs = await api("/surah"); }
+          catch (indexError) { console.warn("Surah names unavailable during account sync:", indexError); }
+        }
       }
       const [bookmarkResult, progressResult] = await Promise.all([
         supabaseClient.from("islamik_bookmarks").select(
