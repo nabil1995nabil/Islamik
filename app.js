@@ -111,6 +111,50 @@
     });
   }
 
+  function pendingBookmarkKey(userId) {
+    return USER_CACHE_PREFIX + userId + ":pending-bookmarks:v1";
+  }
+  function updatePendingBookmark(action, item) {
+    if (!activeUserId || !item) return;
+    const pending = read(pendingBookmarkKey(activeUserId), []);
+    const id = Number(item.surahNumber) + ":" + Number(item.ayahNumber);
+    const next = pending.filter(function (entry) { return entry.id !== id; });
+    next.push({ action: action, id: id, item: Object.assign({}, item) });
+    rawStore(pendingBookmarkKey(activeUserId), next);
+  }
+  function clearPendingBookmark(item) {
+    if (!activeUserId || !item) return;
+    const id = Number(item.surahNumber) + ":" + Number(item.ayahNumber);
+    const key = pendingBookmarkKey(activeUserId);
+    rawStore(key, read(key, []).filter(function (entry) { return entry.id !== id; }));
+  }
+  async function flushPendingBookmarks() {
+    if (!activeUserId || !supabaseClient) return;
+    const key = pendingBookmarkKey(activeUserId);
+    const pending = read(key, []);
+    for (const entry of pending) {
+      const item = entry.item || {};
+      if (entry.action === "delete") {
+        const result = await supabaseClient.from("islamik_bookmarks").delete()
+          .eq("user_id", activeUserId)
+          .eq("surah_number", Number(item.surahNumber))
+          .eq("ayah_number", Number(item.ayahNumber));
+        if (result.error) {
+          console.warn("Pending bookmark delete still needs sync:", result.error.message);
+        } else {
+          clearPendingBookmark(item);
+          logReadingEvent("bookmark_removed", {
+            surah_number: Number(item.surahNumber), ayah_number: Number(item.ayahNumber),
+            global_ayah_number: Number(item.globalAyahNumber) || null,
+            page_number: Number(item.pageNumber) || null
+          });
+        }
+      } else if (entry.action === "upsert") {
+        await pushBookmarksToCloud([item]);
+      }
+    }
+  }
+
   function renderAuthArea() {
     const area = document.getElementById("islamikAuthArea");
     if (!area) return;
@@ -222,8 +266,13 @@
       };
     });
     if (!rows.length) return { error: null };
-    return await supabaseClient.from("islamik_bookmarks")
+    const result = await supabaseClient.from("islamik_bookmarks")
       .upsert(rows, { onConflict: "user_id,surah_number,ayah_number" });
+    prepared.forEach(function (item) {
+      if (result.error) updatePendingBookmark("upsert", item);
+      else clearPendingBookmark(item);
+    });
+    return result;
   }
 
   async function deleteBookmarkFromCloud(item) {
@@ -232,12 +281,17 @@
       .eq("user_id", activeUserId)
       .eq("surah_number", Number(item.surahNumber))
       .eq("ayah_number", Number(item.ayahNumber));
-    if (error) console.warn("Bookmark removal sync failed:", error.message);
-    else logReadingEvent("bookmark_removed", {
-      surah_number: Number(item.surahNumber), ayah_number: Number(item.ayahNumber),
-      global_ayah_number: Number(item.globalAyahNumber) || null,
-      page_number: Number(item.pageNumber) || null
-    });
+    if (error) {
+      updatePendingBookmark("delete", item);
+      console.warn("Bookmark removal sync failed:", error.message);
+    } else {
+      clearPendingBookmark(item);
+      logReadingEvent("bookmark_removed", {
+        surah_number: Number(item.surahNumber), ayah_number: Number(item.ayahNumber),
+        global_ayah_number: Number(item.globalAyahNumber) || null,
+        page_number: Number(item.pageNumber) || null
+      });
+    }
   }
 
   function logReadingEvent(eventType, details) {
@@ -357,12 +411,24 @@
         const migrated = await pushBookmarksToCloud(localBookmarks);
         migrationError = migrated.error || null;
       }
+      await flushPendingBookmarks();
 
       const latestBookmarks = await supabaseClient.from("islamik_bookmarks").select(
         "surah_number,ayah_number,global_ayah_number,page_number,surah_name,ayah_text,created_at"
       ).eq("user_id", userId).order("created_at", { ascending: false });
       if (!latestBookmarks.error) {
         state.bookmarks = (latestBookmarks.data || []).map(cloudBookmarkToLocal);
+        const pendingNow = read(pendingBookmarkKey(userId), []);
+        pendingNow.forEach(function (entry) {
+          if (entry.action === "delete") {
+            state.bookmarks = state.bookmarks.filter(function (item) { return item.id !== entry.id; });
+          } else if (entry.action === "upsert" && entry.item) {
+            const pendingItem = Object.assign({}, entry.item);
+            const existing = state.bookmarks.findIndex(function (item) { return item.id === entry.id; });
+            if (existing >= 0) state.bookmarks[existing] = pendingItem;
+            else state.bookmarks.unshift(pendingItem);
+          }
+        });
         write(KEYS.bookmarks, state.bookmarks);
       }
 
