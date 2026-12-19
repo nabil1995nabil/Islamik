@@ -9,8 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261219-reading-progress-1">
-  <script src="app.js?v=20261219-reading-progress-2" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261219-google-auth-sync-1">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js" defer></script>
+  <script src="app.js?v=20261219-google-auth-sync-1" defer></script>
 </head>
 <body>
   <div class="site-shell">
@@ -50,6 +51,7 @@
         <div class="sidebar-bottom">
           <div class="sidebar-quote"><span class="quote-mark">“</span><p>وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا</p><small>المزّمّل · ٤</small></div>
           <span class="version-label">ISLAMIK · مساحة إيمانية</span>
+          <div class="sidebar-auth-area" id="islamikAuthArea" aria-live="polite" aria-label="حسابك"><span class="auth-loading">جارٍ التحقق من الحساب…</span></div>
         </div>
       </aside>
 
