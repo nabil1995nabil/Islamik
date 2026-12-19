@@ -771,13 +771,15 @@
       return Number(item.surah && item.surah.number) === Number(progressVerse.surah) &&
         Number(item.numberInSurah) === Number(progressVerse.ayah);
     }) || first;
-    saveReadingProgress(
-      progressVerse.surah,
-      progressVerse.ayah,
-      pageNumber,
-      Number(progressAyah.number) || 0,
-      (progressAyah.surah && progressAyah.surah.name) || firstSurahName
-    );
+    if (!options.preserveProgress) {
+      saveReadingProgress(
+        progressVerse.surah,
+        progressVerse.ayah,
+        pageNumber,
+        Number(progressAyah.number) || 0,
+        (progressAyah.surah && progressAyah.surah.name) || firstSurahName
+      );
+    }
     refreshPlayingHighlight();
 
     if (focusVerse) {
@@ -939,7 +941,7 @@
     }
     write(KEYS.bookmarks, state.bookmarks);
     const currentPage = state.pageCache.get(state.readerPage);
-    if (currentPage) renderReader(currentPage);
+    if (currentPage) renderReader(currentPage, { preserveProgress: true });
   }
   function setPage(page, updateLocation) {
     const valid = ["home", "quran", "bookmarks", "listen", "tafsir", "settings"];
