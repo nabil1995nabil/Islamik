@@ -60,7 +60,8 @@
     repeatRuns: 0,
     audio: new Audio(),
     dock: null,
-    seeking: false
+    seeking: false,
+    follow: read("islamik:follow:v1", true) !== false
   };
   playerState.audio.preload = "none";
   playerState.audio.volume = 1;
@@ -151,6 +152,7 @@
         '<span id="playerCurrentTime">٠:٠٠</span>' +
         '<input id="playerSeek" type="range" min="0" max="1000" value="0" step="1" aria-label="موضع التلاوة">' +
         '<span id="playerDuration">٠:٠٠</span>' +
+        '<button type="button" class="player-follow-toggle" data-player="follow" aria-pressed="' + playerState.follow + '" title="متابعة الآية أثناء التلاوة"><span aria-hidden="true">↟</span><span>متابعة الآيات</span></button>' +
         '<button type="button" class="player-close-button" data-player="close" aria-label="إخفاء المشغّل" title="إخفاء المشغّل">×</button>' +
       '</div>' +
       '<p class="player-status" id="playerStatus" aria-live="polite"></p>';
@@ -204,10 +206,16 @@
       else if (action === "previous") movePlayer(-1);
       else if (action === "next") movePlayer(1);
       else if (action === "close") hidePlayer();
+      else if (action === "follow") toggleAutoFollow();
     });
 
     const audio = playerState.audio;
-    audio.addEventListener("play", function () { updatePlayerButton(); refreshPlayingHighlight(); setPlayerVisible(true); });
+    audio.addEventListener("play", function () {
+      updatePlayerButton();
+      refreshPlayingHighlight();
+      setPlayerVisible(true);
+      if (playerState.follow) scrollToPlayingAyah();
+    });
     audio.addEventListener("pause", function () { updatePlayerButton(); refreshPlayingHighlight(); });
     audio.addEventListener("timeupdate", updatePlayerTimes);
     audio.addEventListener("loadedmetadata", updatePlayerTimes);
@@ -261,11 +269,56 @@
     const seek = playerState.dock.querySelector("#playerSeek");
     if (!playerState.seeking) seek.value = duration > 0 ? String(Math.round(current / duration * 1000)) : "0";
   }
-  function scrollToPlayingAyah() {
-    const el = document.getElementById("ayah-" + (playerState.currentIndex + 1));
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
-      el.classList.add("ayah-is-playing");
+  function scrollToPlayingAyah(force) {
+    if (!playerState.follow && !force) return;
+    if (playerState.currentIndex < 0) return;
+    if (playerState.currentSurah !== state.selected) return;
+    const data = state.cache.get(playerState.currentSurah);
+    const ayah = data && data.ayahs[playerState.currentIndex];
+    if (!ayah) return;
+    const el = document.getElementById("ayah-" + Number(ayah.numberInSurah));
+    if (!el) return;
+
+    const rect = el.getBoundingClientRect();
+    const topbar = document.querySelector(".topbar");
+    const dock = playerState.dock && !playerState.dock.hidden ? playerState.dock : null;
+    const bottomNav = document.querySelector(".bottom-nav");
+    const safeTop = Math.max(94, topbar ? topbar.getBoundingClientRect().bottom + 18 : 100);
+    const dockTop = dock ? dock.getBoundingClientRect().top : (bottomNav ? bottomNav.getBoundingClientRect().top : window.innerHeight - 90);
+    const safeBottom = Math.max(safeTop + 80, dockTop - 20);
+    const bandTop = safeTop + 20;
+    const bandBottom = safeBottom - 20;
+    const elementHeight = Math.min(rect.height, Math.max(80, bandBottom - bandTop));
+    const isWithinReadingBand = rect.top >= bandTop && rect.bottom <= bandBottom;
+
+    el.classList.add("ayah-is-playing");
+    if (isWithinReadingBand) return;
+
+    const available = Math.max(80, safeBottom - safeTop);
+    const targetOffset = safeTop + Math.max(12, (available - elementHeight) * 0.34);
+    const targetY = Math.max(0, window.scrollY + rect.top - targetOffset);
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: targetY, behavior: reducedMotion ? "auto" : "smooth" });
+  }
+
+  function updateAutoFollowControl() {
+    if (!playerState.dock) return;
+    const button = playerState.dock.querySelector('[data-player="follow"]');
+    if (!button) return;
+    button.classList.toggle("is-enabled", playerState.follow);
+    button.setAttribute("aria-pressed", String(playerState.follow));
+    button.title = playerState.follow ? "إيقاف متابعة الآيات تلقائياً" : "تشغيل متابعة الآيات تلقائياً";
+  }
+
+  function toggleAutoFollow() {
+    playerState.follow = !playerState.follow;
+    write("islamik:follow:v1", playerState.follow);
+    updateAutoFollowControl();
+    if (playerState.follow) {
+      setPlayerStatus("تم تفعيل متابعة الآيات تلقائياً.");
+      scrollToPlayingAyah(true);
+    } else {
+      setPlayerStatus("تم إيقاف التمرير التلقائي. يمكنك التمرير يدوياً.");
     }
   }
   function refreshPlayingHighlight() {
@@ -293,6 +346,7 @@
     playerState.dock.querySelector("#playerTrackMeta").textContent = reciter.name;
     updatePlayerStatus();
     updatePlayerButton();
+    updateAutoFollowControl();
   }
   function hidePlayer() {
     if (!playerState.dock) return;
@@ -505,6 +559,9 @@
       '<div class="reader-integrity-note">تم تحميل ' + ar(ayahs.length) +
       ' آية. يُرجى مراجعة المصحف المعتمد عند التحقق أو الطباعة.</div>';
     refreshPlayingHighlight();
+    if (playerState.currentSurah === number && playerState.currentIndex >= 0 && playerState.follow) {
+      window.requestAnimationFrame(function () { scrollToPlayingAyah(true); });
+    }
     const pending = state.pendingAyah;
     if (pending > 0) {
       state.pendingAyah = 0;
@@ -681,6 +738,7 @@
       if (!visible) return;
       const ayahNumber = Number(visible.id.replace("ayah-", ""));
       if (!ayahNumber) return;
+      if (!playerState.audio.paused && playerState.follow) return;
       const saved = read(KEYS.last, {});
       if (Number(saved.surah) === state.selected && Number(saved.ayah) === ayahNumber) return;
       write(KEYS.last, { surah: state.selected, ayah: ayahNumber });
