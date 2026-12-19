@@ -566,3 +566,88 @@ body.player-visible .site-shell { padding-bottom:230px; }
   .continue-card .continue-copy { width:calc(100% - 62px); flex:1 1 calc(100% - 62px); }
   .continue-card .text-button { margin-right:61px; }
 }
+
+
+/* Islamik account control */
+.sidebar-auth-area {
+  margin-top: 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+}
+.sidebar-auth-button {
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid #e4ece5;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #43634f;
+  background: #fff;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .18s ease;
+}
+.sidebar-auth-button:hover { background: #f3f8f3; border-color: #cbdccd; }
+.sidebar-auth-button:disabled { opacity: .55; cursor: wait; }
+.auth-google { box-shadow: 0 3px 10px rgba(37, 67, 47, .04); }
+.google-g {
+  width: 17px;
+  height: 17px;
+  display: inline-grid;
+  place-items: center;
+  color: #4285f4;
+  border-radius: 50%;
+  font: 700 14px Arial, sans-serif;
+  background: #f7faff;
+}
+.auth-signout { min-width: 52px; color: #8a514b; }
+.auth-private-note, .auth-loading, .auth-unavailable {
+  max-width: 190px;
+  color: #9aa79d;
+  font-size: 9px;
+  line-height: 1.5;
+  text-align: left;
+}
+.sidebar-auth-profile {
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.auth-avatar {
+  width: 29px;
+  height: 29px;
+  flex: 0 0 29px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: #6f967a;
+  font: 700 12px "DM Sans", sans-serif;
+}
+.auth-user-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.auth-user-copy strong {
+  max-width: 155px;
+  overflow: hidden;
+  color: #496553;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.auth-user-copy small {
+  max-width: 155px;
+  overflow: hidden;
+  color: #a0aba3;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .sidebar-auth-area { margin-top: 12px; padding: 0 5px; }
+}
