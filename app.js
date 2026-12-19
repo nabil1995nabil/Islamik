@@ -27,7 +27,8 @@
   function norm(value) {
     return String(value || "").toLowerCase()
       .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "")
-      .replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").trim();
+      .replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+      .replace(/[٠-٩]/g, function (digit) { return String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)); }).trim();
   }
 
   const last = read(KEYS.last, {});
@@ -342,6 +343,29 @@
   });
   document.addEventListener("input", function (event) { if (event.target.id === "surahFilter") renderIndex(); });
   document.addEventListener("change", function (event) { if (event.target.id === "surahSelect") loadSurah(event.target.value); });
+
+  let progressTimer = 0;
+  window.addEventListener("scroll", function () {
+    if (progressTimer) return;
+    progressTimer = window.setTimeout(function () {
+      progressTimer = 0;
+      const root = view.querySelector(".quran-page");
+      if (!root) return;
+      const items = Array.from(root.querySelectorAll(".ayah-item"));
+      const visible = items.filter(function (item) {
+        const rect = item.getBoundingClientRect();
+        return rect.bottom > 110 && rect.top < window.innerHeight * 0.72;
+      }).sort(function (a, b) {
+        return Math.abs(a.getBoundingClientRect().top - 150) - Math.abs(b.getBoundingClientRect().top - 150);
+      })[0];
+      if (!visible) return;
+      const ayahNumber = Number(visible.id.replace("ayah-", ""));
+      if (!ayahNumber) return;
+      const saved = read(KEYS.last, {});
+      if (Number(saved.surah) === state.selected && Number(saved.ayah) === ayahNumber) return;
+      write(KEYS.last, { surah: state.selected, ayah: ayahNumber });
+    }, 320);
+  }, { passive: true });
 
   if (menu) menu.addEventListener("click", openDrawer);
   if (scrim) scrim.addEventListener("click", closeDrawer);
