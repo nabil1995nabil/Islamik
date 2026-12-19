@@ -512,3 +512,18 @@ body.player-visible .site-shell { padding-bottom:230px; }
 @media (prefers-reduced-motion:reduce) {
   .mushaf-page-enter-next,.mushaf-page-enter-previous { animation:none !important; }
 }
+
+.player-follow-toggle:disabled,
+.player-follow-toggle.is-unavailable {
+  opacity:.58;
+  cursor:not-allowed;
+  color:#9b9c91;
+  background:#f7f7f2;
+  border-color:#ecebe2;
+  box-shadow:none;
+}
+.player-follow-toggle:disabled:hover,
+.player-follow-toggle.is-unavailable:hover {
+  color:#9b9c91;
+  border-color:#ecebe2;
+}
