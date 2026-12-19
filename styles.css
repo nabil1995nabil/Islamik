@@ -377,3 +377,39 @@ body.player-visible .site-shell { padding-bottom:230px; }
   .player-options { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 67px; }
   .reader-start-surah { font-size:9px; }
 }
+
+
+/* Smart automatic verse-follow control */
+.player-follow-toggle {
+  min-height:26px;
+  padding:0 9px;
+  border:1px solid #e4ece2;
+  border-radius:9px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  color:#92a194;
+  background:#fafcf9;
+  font-family:"Noto Naskh Arabic",serif;
+  font-size:10px;
+  white-space:nowrap;
+  transition:background .18s,border-color .18s,color .18s;
+}
+.player-follow-toggle>span:first-child { font-size:15px; line-height:1; }
+.player-follow-toggle:hover { color:#3c7650; border-color:#d6e5d4; }
+.player-follow-toggle.is-enabled {
+  color:#34724c;
+  border-color:#d6e7d6;
+  background:#edf6ed;
+  box-shadow:inset 0 0 0 1px rgba(93,147,94,.04);
+}
+.player-follow-toggle.is-enabled>span:first-child { color:#4d8b5c; }
+@media(max-width:760px) {
+  .player-follow-toggle { min-height:25px; padding:0 7px; gap:3px; font-size:9px; }
+  .player-follow-toggle>span:first-child { font-size:14px; }
+}
+@media(max-width:360px) {
+  .player-follow-toggle { width:28px; padding:0; }
+  .player-follow-toggle>span:last-child { display:none; }
+}
