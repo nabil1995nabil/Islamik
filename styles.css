@@ -527,3 +527,42 @@ body.player-visible .site-shell { padding-bottom:230px; }
   color:#9b9c91;
   border-color:#ecebe2;
 }
+
+
+/* Explicit saved-verse action and personal reading progress */
+.ayah-unit { position:relative; }
+.ayah-bookmark-toggle {
+  width:22px; height:22px; margin:0 2px; padding:0; border:1px solid transparent; border-radius:50%;
+  display:inline-grid; place-items:center; vertical-align:middle;
+  color:#a7b19f; background:transparent; font-family:Arial,sans-serif; font-size:17px; line-height:1;
+  cursor:pointer; transition:color .16s,background .16s,border-color .16s,transform .16s;
+}
+.ayah-bookmark-toggle:hover { color:#527d5d; border-color:#dfe9dc; background:#f5f8f1; }
+.ayah-bookmark-toggle.is-saved {
+  color:#fff; border-color:#5e8965; background:#5e8965; font-size:13px;
+  box-shadow:0 2px 6px rgba(55,105,68,.16);
+}
+.ayah-bookmark-toggle:active { transform:scale(.91); }
+.ayah-end { cursor:default; }
+.saved-reading-card {
+  padding:15px 17px; border:1px solid #e2ebdf; border-radius:16px;
+  display:flex; justify-content:space-between; align-items:center; gap:12px;
+  background:linear-gradient(135deg,#f7faf4,#fff);
+}
+.saved-reading-card h3 { margin:4px 0; color:#304b38; font-family:"Noto Naskh Arabic",serif; font-size:18px; }
+.saved-reading-card p { margin:0; color:#94a094; font-family:"Noto Naskh Arabic",serif; font-size:11px; }
+.reading-progress-track {
+  width:100%; height:6px; margin-top:10px; overflow:hidden; border-radius:99px; background:#eaf0e7;
+}
+.reading-progress-track span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#9bb78c,#4f805d); }
+.reading-progress-caption { display:block; margin-top:5px; color:#91a08f; font-family:"Noto Naskh Arabic",serif; font-size:10px; }
+.continue-card .continue-copy { min-width:0; }
+.continue-card .reading-progress-track { max-width:280px; }
+@media(max-width:600px) {
+  .ayah-bookmark-toggle { width:21px; height:21px; font-size:16px; }
+  .saved-reading-card { align-items:flex-start; flex-direction:column; }
+  .saved-reading-card .reader-soft-button { align-self:flex-start; }
+  .continue-card { align-items:flex-start; flex-wrap:wrap; }
+  .continue-card .continue-copy { width:calc(100% - 62px); flex:1 1 calc(100% - 62px); }
+  .continue-card .text-button { margin-right:61px; }
+}
