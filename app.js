@@ -352,7 +352,7 @@
       if (progressResult.error) throw progressResult.error;
 
       let migrationError = null;
-      const shouldImportGuest = !hasUserCache && localStorage.getItem(AUTH_KEYS.guestImported) !== "true";
+      const shouldImportGuest = localStorage.getItem(AUTH_KEYS.guestImported) !== "true";
       if (shouldImportGuest && localBookmarks.length) {
         const migrated = await pushBookmarksToCloud(localBookmarks);
         migrationError = migrated.error || null;
@@ -400,11 +400,25 @@
       clearTimeout(cloudProgressTimer);
       cloudProgressTimer = 0;
     }
+    const previousCacheOwner = localStorage.getItem(AUTH_KEYS.cacheUser);
+    let guestBookmarks;
+    let guestProgress;
+    if (!previousCacheOwner) {
+      guestBookmarks = localStorage.getItem(AUTH_KEYS.guestBookmarks) !== null
+        ? read(AUTH_KEYS.guestBookmarks, [])
+        : state.bookmarks;
+      guestProgress = localStorage.getItem(AUTH_KEYS.guestProgress) !== null
+        ? read(AUTH_KEYS.guestProgress, {})
+        : read(KEYS.last, {});
+      rawStore(AUTH_KEYS.guestBookmarks, guestBookmarks);
+      rawStore(AUTH_KEYS.guestProgress, guestProgress);
+    } else {
+      guestBookmarks = read(AUTH_KEYS.guestBookmarks, []);
+      guestProgress = read(AUTH_KEYS.guestProgress, {});
+    }
     activeUser = null;
     activeUserId = null;
     localStorage.removeItem(AUTH_KEYS.cacheUser);
-    const guestBookmarks = read(AUTH_KEYS.guestBookmarks, []);
-    const guestProgress = read(AUTH_KEYS.guestProgress, {});
     setCacheState(guestBookmarks, guestProgress);
     renderAuthArea();
     refreshCurrentPageAfterSync();
