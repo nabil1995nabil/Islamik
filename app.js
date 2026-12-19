@@ -51,7 +51,8 @@
     { id: "ar.shuraim", name: "سعود الشريم", bitrate: 128 },
     { id: "ar.ajamy", name: "أحمد بن علي العجمي", bitrate: 128 },
     { id: "ar.muhammadayoub", name: "محمد أيوب", bitrate: 128 },
-    { id: "ar.hudhaify", name: "علي الحذيفي", bitrate: 128 }
+    { id: "ar.hudhaify", name: "علي الحذيفي", bitrate: 128 },
+    { id: "alkouchi-warsh", name: "العيون الكوشي · ورش عن نافع", mode: "surah", audioBase: "https://cdn.mp3quran.net/audio/laayoun-kouchi/r1/" }
   ];
   const playerState = {
     reciter: read("islamik:reciter:v1", "ar.alafasy"),
@@ -137,7 +138,7 @@
         '</div>' +
         '<div class="player-options">' +
           '<label><span>القارئ</span><select id="playerReciter" aria-label="اختيار القارئ"></select></label>' +
-          '<label><span>تكرار الآية</span><select id="playerRepeat" aria-label="عدد مرات تكرار الآية">' +
+          '<label><span id="playerRepeatLabel">تكرار الآية</span><select id="playerRepeat" aria-label="عدد مرات تكرار الآية">' +
             '<option value="1">مرة واحدة</option><option value="2">مرتان</option><option value="3">3 مرات</option><option value="5">5 مرات</option><option value="0">مستمر</option>' +
           '</select></label>' +
           '<label class="player-speed"><span>السرعة</span><select id="playerSpeed" aria-label="سرعة التلاوة">' +
@@ -242,6 +243,14 @@
     if (el) el.textContent = message || "";
   }
   function updatePlayerStatus() {
+    const reciter = RECITERS.find(function (item) { return item.id === playerState.reciter; }) || RECITERS[0];
+    if (reciter.mode === "surah") {
+      const repeatText = playerState.repeat === 0 ? "تكرار السورة باستمرار" :
+        playerState.repeat > 1 ? "تكرار السورة " + ar(playerState.repeat) + " مرات" :
+        "الانتقال تلقائياً إلى السورة التالية";
+      setPlayerStatus("ورش عن نافع · " + repeatText + " · دون تمييز آيات");
+      return;
+    }
     const text = playerState.repeat === 0 ? "تكرار الآية باستمرار" :
       playerState.repeat > 1 ? "تكرار الآية " + ar(playerState.repeat) + " مرات" : "الانتقال تلقائياً إلى الآية التالية";
     setPlayerStatus(text);
@@ -272,6 +281,8 @@
     if (!playerState.seeking) seek.value = duration > 0 ? String(Math.round(current / duration * 1000)) : "0";
   }
   function scrollToPlayingAyah(force) {
+    const activeReciter = RECITERS.find(function (item) { return item.id === playerState.reciter; }) || RECITERS[0];
+    if (activeReciter.mode === "surah") return;
     if (!playerState.follow && !force) return;
     if (playerState.currentIndex < 0) return;
     const data = state.cache.get(playerState.currentSurah);
@@ -313,11 +324,17 @@
     if (!playerState.dock) return;
     const button = playerState.dock.querySelector('[data-player="follow"]');
     if (!button) return;
-    button.classList.toggle("is-enabled", playerState.follow);
-    button.setAttribute("aria-pressed", String(playerState.follow));
-    button.title = playerState.follow ? "إيقاف متابعة الآيات تلقائياً" : "تشغيل متابعة الآيات تلقائياً";
+    const reciter = RECITERS.find(function (item) { return item.id === playerState.reciter; }) || RECITERS[0];
+    const fullSurahMode = reciter.mode === "surah";
+    button.disabled = fullSurahMode;
+    button.classList.toggle("is-unavailable", fullSurahMode);
+    button.classList.toggle("is-enabled", !fullSurahMode && playerState.follow);
+    button.setAttribute("aria-pressed", String(!fullSurahMode && playerState.follow));
+    button.title = fullSurahMode ? "هذا القارئ يوفر تلاوة السورة كاملة دون توقيت للآيات" :
+      (playerState.follow ? "إيقاف متابعة الآيات تلقائياً" : "تشغيل متابعة الآيات تلقائياً");
+    const label = button.querySelector("span:last-child");
+    if (label) label.textContent = fullSurahMode ? "السورة كاملة" : "متابعة الآيات";
   }
-
   function toggleAutoFollow() {
     playerState.follow = !playerState.follow;
     write("islamik:follow:v1", playerState.follow);
@@ -334,6 +351,8 @@
       item.classList.remove("is-current-reading");
       item.removeAttribute("aria-current");
     });
+    const reciter = RECITERS.find(function (item) { return item.id === playerState.reciter; }) || RECITERS[0];
+    if (reciter.mode === "surah") return;
     const data = state.cache.get(playerState.currentSurah);
     const ayah = data && data.ayahs[playerState.currentIndex];
     if (!ayah) return;
@@ -349,9 +368,16 @@
     const ayah = data && data.ayahs[playerState.currentIndex];
     if (!playerState.dock || !ayah) return;
     const surah = state.surahs.find(function (item) { return Number(item.number) === playerState.currentSurah; });
-    playerState.dock.querySelector("#playerTrackTitle").textContent = "سورة " + (surah ? surah.name.replace(/^سُورَةُ?\s*/, "") : "") + " · الآية " + ar(ayah.numberInSurah);
+    const surahName = surah ? surah.name.replace(/^سُورَةُ?\s*/, "") : "";
     const reciter = RECITERS.find(function (item) { return item.id === playerState.reciter; }) || RECITERS[0];
-    playerState.dock.querySelector("#playerTrackMeta").textContent = reciter.name;
+    playerState.dock.querySelector("#playerTrackTitle").textContent = "سورة " + surahName +
+      (reciter.mode === "surah" ? " · السورة كاملة" : " · الآية " + ar(ayah.numberInSurah));
+    playerState.dock.querySelector("#playerTrackMeta").textContent = reciter.mode === "surah" ?
+      reciter.name + " · MP3Quran" : reciter.name;
+    const repeatLabel = playerState.dock.querySelector("#playerRepeatLabel");
+    if (repeatLabel) repeatLabel.textContent = reciter.mode === "surah" ? "تكرار السورة" : "تكرار الآية";
+    const repeatSelect = playerState.dock.querySelector("#playerRepeat");
+    if (repeatSelect) repeatSelect.setAttribute("aria-label", reciter.mode === "surah" ? "عدد مرات تكرار السورة" : "عدد مرات تكرار الآية");
     updatePlayerStatus();
     updatePlayerButton();
     updateAutoFollowControl();
@@ -370,17 +396,25 @@
       toast("افتح السورة وانتظر تحميل آياتها أولاً.");
       return;
     }
+    const reciter = RECITERS.find(function (item) { return item.id === playerState.reciter; }) || RECITERS[0];
+    const fullSurahMode = reciter.mode === "surah";
+    if (fullSurahMode && index > 0) {
+      toast("تلاوة العيون الكوشي متاحة للسورة كاملة، ويبدأ التشغيل من أولها.");
+    }
+    const selectedIndex = fullSurahMode ? 0 : index;
+    const ayah = surahData.ayahs[selectedIndex];
     playerState.currentSurah = targetSurah;
-    playerState.currentIndex = index;
+    playerState.currentIndex = selectedIndex;
     playerState.repeatRuns = 0;
     state.selected = targetSurah;
     const select = document.getElementById("surahSelect");
     if (select) select.value = String(targetSurah);
     renderIndex();
-    const ayah = surahData.ayahs[index];
-    const reciter = RECITERS.find(function (item) { return item.id === playerState.reciter; }) || RECITERS[0];
+
     const audio = playerState.audio;
-    const source = "https://cdn.islamic.network/quran/audio/" + reciter.bitrate + "/" + reciter.id + "/" + Number(ayah.number) + ".mp3";
+    const source = fullSurahMode
+      ? reciter.audioBase + String(targetSurah).padStart(3, "0") + ".mp3"
+      : "https://cdn.islamic.network/quran/audio/" + reciter.bitrate + "/" + reciter.id + "/" + Number(ayah.number) + ".mp3";
     audio.pause();
     audio.src = source;
     audio.playbackRate = playerState.speed;
@@ -389,8 +423,9 @@
     updatePlayerTimes();
     setPlayerVisible(true);
     refreshPlayingHighlight();
-    if (playerState.follow) scrollToPlayingAyah();
-    if (preservePosition && Number.isFinite(startAt)) {
+    if (!fullSurahMode && playerState.follow) scrollToPlayingAyah();
+
+    if (!fullSurahMode && preservePosition && Number.isFinite(startAt)) {
       audio.addEventListener("loadedmetadata", function restorePosition() {
         audio.removeEventListener("loadedmetadata", restorePosition);
         if (Number.isFinite(audio.duration)) audio.currentTime = Math.min(startAt, Math.max(0, audio.duration - 0.25));
@@ -398,13 +433,17 @@
       });
     } else if (autoplay) {
       audio.play().then(function () { updatePlayerButton(); }).catch(function () {
-        setPlayerStatus("اضغط تشغيل لبدء التلاوة.");
+        setPlayerStatus("تعذّر بدء التلاوة. تحقق من الاتصال ثم حاول مجدداً.");
       });
     } else {
       updatePlayerButton();
       setPlayerStatus("جاهز للتشغيل");
     }
-    write(KEYS.last, { surah: targetSurah, ayah: Number(ayah.numberInSurah), page: Number(ayah.page) || state.readerPage });
+    write(KEYS.last, {
+      surah: targetSurah,
+      ayah: Number(ayah.numberInSurah),
+      page: Number(ayah.page) || state.readerPage
+    });
   }
   function togglePlayer() {
     ensurePlayerDock();
@@ -420,6 +459,18 @@
     } else audio.pause();
   }
   function movePlayer(direction) {
+    const reciter = RECITERS.find(function (item) { return item.id === playerState.reciter; }) || RECITERS[0];
+    if (reciter.mode === "surah") {
+      const nextSurah = (Number(playerState.currentSurah) || Number(state.selected) || 1) + (direction > 0 ? 1 : -1);
+      if (nextSurah < 1 || nextSurah > 114) {
+        playerState.audio.pause();
+        setPlayerStatus(direction > 0 ? "انتهت سورة الناس." : "هذه أول سورة في المصحف.");
+        return;
+      }
+      loadSurah(nextSurah, { playerIndex: 0, autoplay: true });
+      return;
+    }
+
     const data = state.cache.get(playerState.currentSurah || state.selected);
     if (!data || playerState.currentIndex < 0) {
       const current = state.cache.get(state.selected);
@@ -432,15 +483,15 @@
       startPlayerAyah(target, true, false, undefined, playerState.currentSurah);
       return;
     }
-    const nextSurah = playerState.currentSurah + (direction > 0 ? 1 : -1);
-    if (nextSurah < 1 || nextSurah > 114) {
+    const adjacentSurah = playerState.currentSurah + (direction > 0 ? 1 : -1);
+    if (adjacentSurah < 1 || adjacentSurah > 114) {
       playerState.audio.pause();
       setPlayerStatus(direction > 0 ? "انتهت سورة الناس." : "هذه أول آية في سورة الفاتحة.");
       return;
     }
-    const adjacentSurah = state.surahs.find(function (item) { return Number(item.number) === nextSurah; });
-    const adjacentIndex = direction > 0 ? 0 : Math.max(0, Number(adjacentSurah && adjacentSurah.numberOfAyahs) - 1);
-    loadSurah(nextSurah, { playerIndex: adjacentIndex, autoplay: true });
+    const adjacent = state.surahs.find(function (item) { return Number(item.number) === adjacentSurah; });
+    const adjacentIndex = direction > 0 ? 0 : Math.max(0, Number(adjacent && adjacent.numberOfAyahs) - 1);
+    loadSurah(adjacentSurah, { playerIndex: adjacentIndex, autoplay: true });
   }
   function handleAudioEnded() {
     if (playerState.repeat === 0 || playerState.repeatRuns < playerState.repeat - 1) {
