@@ -517,6 +517,12 @@
   async function loadSurah(value, options) {
     options = options || {};
     const number = Math.min(114, Math.max(1, Number(value) || 1));
+    if (!Number.isInteger(options.playerIndex) && playerState.currentIndex >= 0 && playerState.currentSurah !== number) {
+      playerState.audio.pause();
+      playerState.currentIndex = -1;
+      playerState.currentSurah = 0;
+      setPlayerVisible(false);
+    }
     state.selected = number;
     state.requestId += 1;
     const request = state.requestId;
