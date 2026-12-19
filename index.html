@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7faf7">
+  <meta name="description" content="Islamik — رفيقك الهادئ في رحلتك مع القرآن الكريم.">
+  <title>Islamik | القرآن الكريم</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="site-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-start">
+          <button class="icon-button menu-trigger" id="menuTrigger" type="button" aria-label="فتح القائمة" aria-expanded="false" aria-controls="sidebar">
+            <span class="menu-lines" aria-hidden="true"><i></i><i></i><i></i></span>
+          </button>
+          <a class="brand" href="#home" data-page="home" aria-label="Islamik - الرئيسية">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 40 40" role="img"><path d="M20 3.5 24.2 11l8.7.8-5.7 6.6 1.7 8.6L20 23l-8.9 4 1.7-8.6-5.7-6.6 8.7-.8L20 3.5Z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M20 12v15M12.5 19.5h15" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            </span>
+            <span class="brand-copy"><strong>Islamik</strong><small>رفيق رحلتك مع القرآن</small></span>
+          </a>
+        </div>
+        <div class="topbar-end">
+          <span class="topbar-note">مساحة للسكينة والتدبّر</span>
+          <button class="icon-button search-trigger" id="searchTrigger" type="button" aria-label="البحث" title="البحث">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar" id="sidebar" aria-label="القائمة الرئيسية">
+        <div class="sidebar-heading"><span>القائمة</span><span class="sidebar-caption">تنقّل بسهولة</span></div>
+        <nav class="side-nav" aria-label="روابط الأقسام">
+          <button class="side-link is-active" type="button" data-page="home"><span class="nav-icon">⌂</span><span>الرئيسية</span></button>
+          <button class="side-link" type="button" data-page="quran"><span class="nav-icon">۞</span><span>القرآن الكريم</span></button>
+          <button class="side-link" type="button" data-page="listen"><span class="nav-icon">♫</span><span>التلاوات</span></button>
+          <button class="side-link" type="button" data-page="bookmarks"><span class="nav-icon">☆</span><span>العلامات المحفوظة</span></button>
+          <button class="side-link" type="button" data-page="tafsir"><span class="nav-icon">۝</span><span>التفسير والمعاني</span></button>
+          <button class="side-link" type="button" data-page="settings"><span class="nav-icon">⚙</span><span>الإعدادات</span></button>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="sidebar-quote"><span class="quote-mark">“</span><p>وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا</p><small>المزّمّل · ٤</small></div>
+          <span class="version-label">ISLAMIK · مساحة إيمانية</span>
+        </div>
+      </aside>
+
+      <div class="drawer-scrim" id="drawerScrim"></div>
+
+      <main class="main-content" id="mainContent" tabindex="-1">
+        <section class="page-view" id="pageView" aria-live="polite">
+          <div class="home-page">
+            <section class="welcome-panel">
+              <div class="welcome-copy">
+                <span class="eyebrow"><span class="eyebrow-dot"></span> بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span>
+                <h1>اجعل للقرآن<br><em>مساحة في يومك.</em></h1>
+                <p>لحظات هادئة تقرّبك من كتاب الله؛ اقرأ، واستمع، وتدبّر على مهل.</p>
+                <button class="primary-button" type="button" data-page="quran"><span>ابدأ القراءة</span><span class="button-arrow">←</span></button>
+              </div>
+              <div class="welcome-art" aria-hidden="true">
+                <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+                <div class="art-star star-a">✧</div><div class="art-star star-b">✦</div>
+                <div class="book-glow"></div>
+                <div class="book-illustration">
+                  <div class="book-cover"><div class="book-frame"><span>﷽</span><i></i><b>الْقُرْآنُ الْكَرِيمُ</b><small>كِتَابُ اللَّهِ</small></div></div>
+                  <div class="book-pages"></div>
+                </div>
+              </div>
+              <div class="welcome-bottom"><span>اقرأ بقلب حاضر</span><span class="welcome-line"></span><span>خطوة صغيرة كل يوم</span></div>
+            </section>
+
+            <section class="section-block verse-section">
+              <div class="section-heading"><div><span class="section-kicker">نور اليوم</span><h2>آية تضيء يومك</h2></div><span class="section-symbol">۞</span></div>
+              <article class="verse-card">
+                <div class="verse-decoration" aria-hidden="true">۞</div>
+                <p class="verse-text">إِنَّ هَٰذَا الْقُرْآنَ يَهْدِي لِلَّتِي هِيَ أَقْوَمُ</p>
+                <div class="verse-meta"><span>سورة الإسراء</span><span class="meta-separator"></span><span>الآية ٩</span></div>
+              </article>
+            </section>
+
+            <section class="section-block">
+              <div class="section-heading"><div><span class="section-kicker">بين يديك</span><h2>ماذا تود أن تفعل؟</h2></div><span class="section-hint">اختر وجهتك</span></div>
+              <div class="quick-grid">
+                <button class="quick-card quick-quran" type="button" data-page="quran"><span class="quick-icon">۞</span><span class="quick-title">القرآن الكريم</span><span class="quick-desc">تصفّح السور والآيات</span><span class="quick-arrow">←</span></button>
+                <button class="quick-card" type="button" data-page="listen"><span class="quick-icon">♫</span><span class="quick-title">استمع للقرآن</span><span class="quick-desc">تلاوات بصوت القرّاء</span><span class="quick-arrow">←</span></button>
+                <button class="quick-card" type="button" data-page="tafsir"><span class="quick-icon">۝</span><span class="quick-title">التفسير والمعاني</span><span class="quick-desc">تدبّر وافهم المعنى</span><span class="quick-arrow">←</span></button>
+                <button class="quick-card" type="button" data-page="bookmarks"><span class="quick-icon">☆</span><span class="quick-title">علاماتي</span><span class="quick-desc">آيات تريد العودة إليها</span><span class="quick-arrow">←</span></button>
+              </div>
+            </section>
+
+            <section class="continue-card">
+              <div class="continue-icon">⌁</div>
+              <div class="continue-copy"><span class="section-kicker">رحلتك مع القرآن</span><h2>كل بداية مباركة</h2><p>ابدأ رحلتك من أول سورة، أو عد لاحقاً إلى موضع قراءتك بعد تفعيل حفظ التقدّم.</p></div>
+              <button class="text-button" type="button" data-page="quran">إلى المصحف <span>←</span></button>
+            </section>
+            <footer class="page-footer"><span>Islamik</span><span>اللهم اجعل القرآن ربيع قلوبنا</span></footer>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <nav class="bottom-nav" aria-label="التنقل السريع">
+      <button class="bottom-link is-active" type="button" data-page="home"><span class="bottom-icon">⌂</span><span>الرئيسية</span></button>
+      <button class="bottom-link" type="button" data-page="quran"><span class="bottom-icon">۞</span><span>المصحف</span></button>
+      <button class="bottom-link" type="button" data-page="listen"><span class="bottom-icon">♫</span><span>التلاوة</span></button>
+      <button class="bottom-link" type="button" data-page="bookmarks"><span class="bottom-icon">☆</span><span>علاماتي</span></button>
+      <button class="bottom-link" type="button" data-page="settings"><span class="bottom-icon">⚙</span><span>الإعدادات</span></button>
+    </nav>
+  </div>
+
+  <div class="search-panel" id="searchPanel" aria-hidden="true">
+    <div class="search-panel-card" role="dialog" aria-modal="true" aria-labelledby="searchTitle">
+      <div class="search-panel-heading"><h2 id="searchTitle">ابحث في Islamik</h2><button class="icon-button" id="closeSearch" type="button" aria-label="إغلاق البحث">×</button></div>
+      <p>سيتم ربط البحث في السور والآيات ضمن مرحلة بناء المصحف.</p>
+      <div class="search-placeholder"><span>⌕</span><span>البحث في القرآن الكريم</span></div>
+    </div>
+  </div>
+</body>
+</html>
