@@ -310,3 +310,70 @@ body.sidebar-hidden .sidebar { display: none; }
   .ayah-text { line-height:2.05; }
   .reader-page-button { min-height:33px; }
 }
+
+
+/* Persistent verse-by-verse audio player */
+body.player-visible .site-shell { padding-bottom:230px; }
+.audio-player-dock[hidden] { display:none !important; }
+.audio-player-dock { position:fixed; z-index:45; left:50%; bottom:calc(86px + env(safe-area-inset-bottom)); width:min(900px,calc(100vw - 36px)); padding:13px 16px 10px; border:1px solid #dfe9df; border-radius:19px; background:rgba(255,255,255,.97); box-shadow:0 16px 44px rgba(28,61,39,.16); transform:translateX(-50%); backdrop-filter:blur(18px); }
+.audio-player-main { display:grid; grid-template-columns:minmax(150px,1fr) auto auto; align-items:center; gap:15px; }
+.player-track { min-width:0; display:flex; align-items:center; gap:11px; }
+.player-cover { width:42px; height:42px; flex:0 0 42px; border:1px solid #e0eadf; border-radius:13px; display:grid; place-items:center; color:#477a55; background:linear-gradient(145deg,#eff6ee,#fbfcf7); font-size:21px; }
+.is-playing .player-cover { color:#fff; background:linear-gradient(145deg,#4a8760,#286346); }
+.player-track-copy { min-width:0; display:grid; gap:3px; }
+.player-track-copy strong { overflow:hidden; color:#35523e; font-family:"Noto Naskh Arabic",serif; font-size:13px; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
+.player-track-copy span { overflow:hidden; color:#96a397; font-family:"Noto Naskh Arabic",serif; font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.player-options { display:flex; align-items:center; gap:7px; }
+.player-options label { min-width:0; display:grid; gap:3px; color:#9aa79c; font-family:"Noto Naskh Arabic",serif; font-size:9px; }
+.player-options select { max-width:152px; min-width:95px; height:33px; padding:0 8px; border:1px solid #e5ece4; border-radius:9px; outline-color:#a6c8ad; color:#46644c; background:#fbfdfb; font-family:"Noto Naskh Arabic",serif; font-size:10px; }
+.player-options .player-speed select { min-width:65px; }
+.player-controls { display:flex; align-items:center; justify-content:center; gap:7px; }
+.player-control-button,.player-play-button { width:34px; height:34px; border:1px solid transparent; border-radius:10px; display:grid; place-items:center; color:#66816a; background:#f4f8f3; font-size:15px; }
+.player-control-button:hover { color:#326c49; background:#eaf3e9; }
+.player-play-button { width:42px; height:42px; border-radius:14px; color:#fff; background:linear-gradient(145deg,#43845d,#255e43); box-shadow:0 5px 12px rgba(42,106,67,.18); font-size:17px; }
+.player-play-button:hover { background:#1f6041; }
+.player-progress-row { min-height:29px; padding-top:8px; display:flex; align-items:center; gap:10px; color:#9aa69b; font-size:9px; font-variant-numeric:tabular-nums; }
+.player-progress-row input[type="range"] { min-width:0; flex:1; height:4px; accent-color:#4c8058; cursor:pointer; }
+.player-close-button { width:24px; height:24px; border:0; border-radius:8px; color:#97a49a; background:transparent; font-size:19px; }
+.player-close-button:hover { color:#8c655b; background:#fbf4f1; }
+.player-status { min-height:13px; margin:2px 0 0; color:#a0aaa0; font-family:"Noto Naskh Arabic",serif; font-size:9px; text-align:center; }
+.ayah-action-buttons { display:flex; align-items:center; gap:5px; }
+.ayah-play-button { width:30px; height:28px; border:1px solid #e5eee5; border-radius:9px; color:#5c8062; background:#f8fbf7; font-size:11px; }
+.ayah-play-button:hover,.ayah-play-button.is-active { border-color:#d3e4d3; color:#fff; background:#48815a; }
+.ayah-is-playing { position:relative; margin-right:-8px; margin-left:-8px; padding-right:9px; padding-left:9px; border-radius:13px; background:linear-gradient(90deg,#f5faf3,#edf6ed 50%,#f5faf3); }
+.ayah-is-playing:before { position:absolute; top:18px; right:0; bottom:18px; width:3px; border-radius:3px; background:#6f9b70; content:""; }
+.reader-heading-actions { display:flex; align-items:center; gap:8px; }
+.reader-start-surah { min-height:41px; padding:0 12px; border:1px solid #dfeadf; border-radius:12px; display:inline-flex; align-items:center; gap:7px; color:#39714c; background:#f4f9f3; font-family:"Noto Naskh Arabic",serif; font-size:12px; white-space:nowrap; }
+.reader-start-surah:hover { background:#eaf4e9; }
+@media(max-width:980px) {
+  .audio-player-dock { width:min(840px,calc(100vw - 28px)); }
+  .audio-player-main { grid-template-columns:minmax(110px,1fr) auto; gap:10px; }
+  .player-options { grid-column:1/-1; grid-row:2; justify-content:flex-start; }
+  .player-controls { grid-column:2; grid-row:1; }
+}
+@media(max-width:760px) {
+  body.player-visible .site-shell { padding-bottom:250px; }
+  .audio-player-dock { bottom:calc(78px + env(safe-area-inset-bottom)); width:calc(100vw - 18px); padding:10px 11px 7px; border-radius:16px; }
+  .audio-player-main { grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+  .player-track { gap:8px; }
+  .player-cover { width:36px; height:36px; flex-basis:36px; border-radius:11px; }
+  .player-track-copy strong { font-size:11px; }
+  .player-track-copy span { font-size:9px; }
+  .player-controls { gap:4px; }
+  .player-control-button { width:30px; height:31px; font-size:13px; }
+  .player-play-button { width:38px; height:38px; border-radius:12px; }
+  .player-options { grid-column:1/-1; grid-row:2; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) 75px; gap:6px; }
+  .player-options label { min-width:0; }
+  .player-options select { width:100%; max-width:none; min-width:0; height:31px; padding:0 5px; font-size:9px; }
+  .player-options .player-speed select { min-width:0; }
+  .player-progress-row { gap:7px; padding-top:7px; }
+  .player-status { min-height:11px; font-size:8px; }
+  .reader-heading-actions { gap:5px; }
+  .reader-start-surah { min-height:38px; padding:0 8px; gap:4px; font-size:10px; }
+}
+@media(max-width:390px) {
+  .audio-player-dock { padding-right:8px; padding-left:8px; }
+  .player-track-copy strong { max-width:155px; }
+  .player-options { grid-template-columns:minmax(0,1fr) minmax(0,1fr) 67px; }
+  .reader-start-surah { font-size:9px; }
+}
