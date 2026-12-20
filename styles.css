@@ -651,3 +651,150 @@ body.player-visible .site-shell { padding-bottom:230px; }
 @media (max-width: 760px) {
   .sidebar-auth-area { margin-top: 12px; padding: 0 5px; }
 }
+
+
+/* Spiritual library: duas and Asma al-Husna */
+.home-page .quick-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.quick-duas .quick-icon { color:#a77b3c; background:#fbf5e9; }
+.quick-asma .quick-icon { color:#547a5e; background:#eff6ef; font-size:22px; }
+.spiritual-page { min-height:55vh; padding:25px 0 48px; }
+.spiritual-hero {
+  position:relative; min-height:220px; padding:clamp(25px,4vw,44px);
+  overflow:hidden; border:1px solid rgba(225,235,224,.7); border-radius:26px;
+  display:flex; align-items:center; justify-content:space-between; gap:24px;
+  color:#fff; background:linear-gradient(120deg,#244d39 0%,#3c6c4c 58%,#78936a 100%);
+  box-shadow:0 18px 42px rgba(43,76,49,.12);
+}
+.spiritual-hero:before,.spiritual-hero:after {
+  position:absolute; content:""; border:1px solid rgba(255,255,255,.12); border-radius:50%; pointer-events:none;
+}
+.spiritual-hero:before { width:330px; height:330px; left:-90px; top:-190px; }
+.spiritual-hero:after { width:220px; height:220px; left:95px; bottom:-170px; }
+.spiritual-hero-content { position:relative; z-index:1; max-width:700px; }
+.spiritual-eyebrow { display:inline-flex; align-items:center; gap:8px; color:#e4d6af; font-family:"Noto Naskh Arabic",serif; font-size:13px; }
+.spiritual-eyebrow:before { width:6px; height:6px; border-radius:50%; background:#d8c18a; content:""; }
+.spiritual-hero h1 { margin:10px 0 7px; color:#fff; font-family:"Noto Naskh Arabic",serif; font-size:clamp(32px,4.2vw,48px); font-weight:700; }
+.spiritual-hero p { max-width:640px; margin:0; color:rgba(255,255,255,.82); font-family:"Noto Naskh Arabic",serif; font-size:15px; line-height:1.9; }
+.spiritual-hero-symbol {
+  position:relative; z-index:1; width:142px; height:142px; flex:0 0 142px;
+  border:1px solid rgba(235,220,177,.38); border-radius:50%; display:grid; place-items:center;
+  color:#e7d5a7; background:radial-gradient(circle,rgba(255,255,255,.1),rgba(255,255,255,.015) 68%);
+  font-family:"Noto Naskh Arabic",serif; font-size:82px; line-height:1;
+  box-shadow:0 0 0 12px rgba(255,255,255,.025),inset 0 0 30px rgba(255,255,255,.05);
+}
+.spiritual-stats { display:flex; align-items:center; gap:13px; margin-top:22px; color:rgba(255,255,255,.78); font-family:"Noto Naskh Arabic",serif; font-size:12px; }
+.spiritual-stats strong { color:#fff; font-family:"DM Sans","Noto Naskh Arabic",sans-serif; font-size:19px; }
+.spiritual-stats i { width:4px; height:4px; border-radius:50%; background:#ddca9d; }
+.asma-hero { color:#354e3b; background:linear-gradient(120deg,#f3f7ed 0%,#e8f0e4 55%,#f8f5e9 100%); border-color:#e2eadc; }
+.asma-hero .spiritual-eyebrow { color:#8d7647; }
+.asma-hero .spiritual-eyebrow:before { background:#b99a5c; }
+.asma-hero h1 { color:#34543e; }
+.asma-hero p,.asma-hero .spiritual-stats { color:#748675; }
+.asma-hero .spiritual-stats strong { color:#385a42; }
+.asma-hero .spiritual-hero-symbol { color:#9e8956; border-color:rgba(158,137,86,.3); background:radial-gradient(circle,rgba(255,255,255,.85),rgba(255,255,255,.2) 70%); }
+.spiritual-tools { margin:25px 0 27px; padding:21px; border:1px solid #e9eee6; border-radius:20px; background:#fff; box-shadow:0 8px 24px rgba(48,78,51,.035); }
+.spiritual-search {
+  min-height:48px; padding:0 14px; border:1px solid #e3ebe1; border-radius:13px;
+  display:flex; align-items:center; gap:10px; color:#7e9a80; background:#fbfdf9;
+}
+.spiritual-search>span { font-size:25px; line-height:1; }
+.spiritual-search input { width:100%; min-width:0; height:46px; border:0; outline:0; color:#354b39; background:transparent; font:13px "Noto Naskh Arabic",serif; }
+.spiritual-search input::placeholder { color:#a4afa2; }
+.dua-filter-heading,.dua-results-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+.dua-filter-heading { margin:22px 0 14px; }
+.dua-filter-heading h2,.dua-results-heading h2 { margin:3px 0 0; color:#38523e; font-family:"Noto Naskh Arabic",serif; font-size:20px; font-weight:700; }
+.dua-select-all {
+  min-height:38px; padding:0 14px; border:1px solid #dce8da; border-radius:11px;
+  color:#4c7653; background:#f5faf3; font-family:"Noto Naskh Arabic",serif; font-size:12px; font-weight:700; cursor:pointer;
+}
+.dua-select-all:hover,.dua-select-all.is-active { color:#fff; border-color:#5c8763; background:#5c8763; }
+.dua-category-options { display:flex; flex-wrap:wrap; gap:8px; }
+.dua-filter-chip {
+  min-height:37px; padding:5px 10px; border:1px solid #e7ece4; border-radius:11px;
+  display:inline-flex; align-items:center; gap:7px; color:#778579; background:#fff;
+  font-family:"Noto Naskh Arabic",serif; font-size:11px; cursor:pointer; transition:.18s ease;
+}
+.dua-filter-chip:hover { border-color:#cbdcc9; color:#496f50; background:#f8fbf6; }
+.dua-filter-chip.is-selected { border-color:#d4e4d1; color:#426b4a; background:#eff6ed; }
+.dua-chip-check { width:18px; height:18px; border-radius:6px; display:grid; place-items:center; color:#8fa18e; background:#f2f5f0; font:12px "DM Sans",sans-serif; }
+.dua-filter-chip.is-selected .dua-chip-check { color:#fff; background:#739474; }
+.dua-filter-chip small { color:#9ba99a; font:9px "DM Sans",sans-serif; }
+.dua-results-heading { margin:28px 2px 15px; }
+.dua-results-count { padding:6px 10px; border:1px solid #e8eee5; border-radius:99px; color:#7b8e7c; background:#fbfdf9; font:10px "Noto Naskh Arabic",serif; white-space:nowrap; }
+.dua-card-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px; }
+.dua-card {
+  min-width:0; min-height:190px; padding:18px 19px 14px; border:1px solid #e8eee5; border-radius:17px;
+  display:flex; flex-direction:column; background:linear-gradient(150deg,#fff 0%,#fcfdfb 100%);
+  box-shadow:0 7px 20px rgba(46,75,50,.035); transition:transform .18s,border-color .18s,box-shadow .18s;
+}
+.dua-card:hover { transform:translateY(-2px); border-color:#d8e5d5; box-shadow:0 12px 25px rgba(46,75,50,.07); }
+.dua-card-top,.dua-card-bottom { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.dua-category-label { color:#648168; font-family:"Noto Naskh Arabic",serif; font-size:10px; }
+.dua-number { width:25px; height:25px; border:1px solid #e9eee4; border-radius:50%; display:grid; place-items:center; color:#a2ae9e; background:#fafcf8; font:10px "Noto Naskh Arabic",serif; }
+.dua-text { margin:15px 0 18px; color:#334b38; font-family:"Noto Naskh Arabic",serif; font-size:17px; font-weight:500; line-height:2.05; text-align:justify; }
+.dua-card-bottom { margin-top:auto; padding-top:10px; border-top:1px solid #f0f3ed; }
+.dua-source { min-width:0; overflow:hidden; color:#a0aa9f; font-family:"Noto Naskh Arabic",serif; font-size:9px; text-overflow:ellipsis; white-space:nowrap; }
+.dua-copy-button {
+  min-height:31px; flex:0 0 auto; padding:0 10px; border:1px solid #e1ebdf; border-radius:9px;
+  display:inline-flex; align-items:center; gap:6px; color:#527557; background:#f7faf5;
+  font-family:"Noto Naskh Arabic",serif; font-size:10px; cursor:pointer;
+}
+.dua-copy-button:hover { color:#fff; border-color:#64876a; background:#64876a; }
+.dua-copy-button span { font:15px Arial,sans-serif; }
+.spiritual-empty { padding:42px 18px; border:1px dashed #dce7d9; border-radius:17px; text-align:center; background:#fbfdf9; }
+.spiritual-empty>span { color:#9ab198; font-size:27px; }
+.spiritual-empty h3 { margin:8px 0 4px; color:#47654c; font-family:"Noto Naskh Arabic",serif; font-size:18px; }
+.spiritual-empty p { margin:0; color:#98a499; font-family:"Noto Naskh Arabic",serif; font-size:12px; }
+.spiritual-footnote { margin:25px 3px 0; color:#9aa69a; font-family:"Noto Naskh Arabic",serif; font-size:10px; line-height:1.9; }
+.asma-tools { padding-bottom:17px; }
+.asma-tools .dua-results-heading { margin-bottom:0; }
+.asma-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.asma-card {
+  position:relative; min-width:0; min-height:172px; padding:17px 13px 12px; overflow:hidden;
+  border:1px solid #e7ede3; border-radius:16px; display:flex; flex-direction:column; align-items:center;
+  text-align:center; background:linear-gradient(155deg,#fff 0%,#f9fcf7 100%);
+  box-shadow:0 6px 18px rgba(47,76,50,.035);
+}
+.asma-card:before { position:absolute; right:50%; top:-35px; width:100px; height:100px; border:1px solid rgba(157,180,145,.18); border-radius:50%; content:""; transform:translateX(50%); }
+.asma-number { position:relative; z-index:1; min-width:23px; height:23px; border-radius:50%; display:grid; place-items:center; color:#879e80; background:#edf4e9; font:10px "Noto Naskh Arabic",serif; }
+.asma-card h2 { position:relative; margin:9px 0 4px; color:#43684a; font-family:"Noto Naskh Arabic",serif; font-size:22px; font-weight:700; }
+.asma-card p { margin:0 0 10px; color:#879589; font-family:"Noto Naskh Arabic",serif; font-size:10px; line-height:1.75; }
+.asma-card button { min-height:27px; margin-top:auto; padding:0 10px; border:1px solid #e2ebdf; border-radius:8px; color:#68836a; background:#fff; font-family:"Noto Naskh Arabic",serif; font-size:9px; cursor:pointer; }
+.asma-card button:hover { color:#fff; border-color:#64876a; background:#64876a; }
+@media(max-width:980px) {
+  .home-page .quick-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .asma-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:760px) {
+  .spiritual-page { padding:12px 0 35px; }
+  .spiritual-hero { min-height:190px; padding:23px 19px; border-radius:20px; gap:10px; }
+  .spiritual-hero h1 { font-size:31px; }
+  .spiritual-hero p { max-width:100%; font-size:12px; line-height:1.8; }
+  .spiritual-eyebrow { font-size:10px; }
+  .spiritual-hero-symbol { width:74px; height:74px; flex-basis:74px; font-size:43px; }
+  .spiritual-stats { margin-top:14px; gap:9px; font-size:10px; }
+  .spiritual-stats strong { font-size:15px; }
+  .spiritual-tools { margin:15px 0 20px; padding:14px; border-radius:16px; }
+  .spiritual-search { min-height:44px; padding:0 10px; }
+  .spiritual-search input { height:42px; font-size:11px; }
+  .dua-filter-heading { align-items:stretch; flex-direction:column; gap:10px; margin-top:17px; }
+  .dua-filter-heading h2,.dua-results-heading h2 { font-size:17px; }
+  .dua-select-all { width:100%; }
+  .dua-category-options { gap:6px; }
+  .dua-filter-chip { min-height:34px; padding:4px 8px; font-size:10px; }
+  .dua-results-heading { margin:20px 1px 12px; }
+  .dua-card-grid { grid-template-columns:1fr; gap:9px; }
+  .dua-card { min-height:0; padding:15px 14px 11px; border-radius:14px; }
+  .dua-text { margin:12px 0 14px; font-size:16px; line-height:1.95; }
+  .asma-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .asma-card { min-height:164px; padding:13px 9px 10px; border-radius:13px; }
+  .asma-card h2 { font-size:20px; }
+  .asma-card p { font-size:9px; }
+  .spiritual-footnote { margin-top:18px; font-size:9px; }
+}
+@media(max-width:360px) {
+  .spiritual-hero-symbol { width:58px; height:58px; flex-basis:58px; font-size:34px; }
+  .dua-results-count { font-size:9px; padding:5px 7px; }
+  .asma-grid { gap:6px; }
+  .asma-card h2 { font-size:18px; }
+}
