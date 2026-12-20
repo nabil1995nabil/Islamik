@@ -798,3 +798,30 @@ body.player-visible .site-shell { padding-bottom:230px; }
   .asma-grid { gap:6px; }
   .asma-card h2 { font-size:18px; }
 }
+
+
+/* Individual dua selection controls */
+.dua-toolbar-actions { display:flex; align-items:center; gap:8px; }
+.dua-show-selected {
+  min-height:38px; padding:0 12px; border:1px solid #e3eae0; border-radius:11px;
+  color:#6f826f; background:#fff; font-family:"Noto Naskh Arabic",serif; font-size:11px; cursor:pointer;
+}
+.dua-show-selected span {
+  min-width:19px; height:19px; margin-inline-start:4px; padding:0 4px; border-radius:99px;
+  display:inline-grid; place-items:center; color:#66846a; background:#edf4e9; font:10px "DM Sans",sans-serif;
+}
+.dua-show-selected:hover,.dua-show-selected.is-active { color:#fff; border-color:#6b8d6d; background:#6b8d6d; }
+.dua-show-selected.is-active span { color:#476a4b; background:#fff; }
+.dua-show-selected:disabled { opacity:.45; cursor:not-allowed; }
+.dua-card-actions { display:flex; align-items:center; gap:6px; }
+.dua-pick-button {
+  min-height:31px; padding:0 9px; border:1px solid #e3ebe0; border-radius:9px;
+  color:#6d836d; background:#fff; font-family:"Noto Naskh Arabic",serif; font-size:10px; cursor:pointer;
+}
+.dua-pick-button:hover,.dua-pick-button.is-picked { color:#fff; border-color:#749273; background:#749273; }
+@media(max-width:760px) {
+  .dua-toolbar-actions { display:grid; grid-template-columns:1fr 1fr; }
+  .dua-toolbar-actions button { min-width:0; padding-inline:7px; font-size:10px; }
+  .dua-card-actions { gap:5px; }
+  .dua-pick-button,.dua-copy-button { padding-inline:8px; font-size:9px; }
+}
