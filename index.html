@@ -4,14 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7faf7">
-  <meta name="description" content="Islamik — رفيقك الهادئ في رحلتك مع القرآن الكريم.">
+  <meta name="description" content="Islamik — مساحة إيمانية للقرآن الكريم والأدعية وأسماء الله الحسنى.">
   <title>Islamik | القرآن الكريم</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261219-google-auth-sync-1">
+  <link rel="stylesheet" href="styles.css?v=20261220-spiritual-pages-1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js" defer></script>
-  <script src="app.js?v=20261219-google-auth-sync-1" defer></script>
+  <script src="dua-data.js?v=20261220-library-1" defer></script>
+  <script src="app.js?v=20261220-spiritual-pages-1" defer></script>
 </head>
 <body>
   <div class="site-shell">
@@ -45,6 +46,8 @@
           <button class="side-link" type="button" data-page="quran"><span class="nav-icon">۞</span><span>القرآن الكريم</span></button>
           <button class="side-link" type="button" data-page="listen"><span class="nav-icon">♫</span><span>التلاوات</span></button>
           <button class="side-link" type="button" data-page="bookmarks"><span class="nav-icon">☆</span><span>العلامات المحفوظة</span></button>
+          <button class="side-link" type="button" data-page="duas"><span class="nav-icon">۞</span><span>الأدعية</span></button>
+          <button class="side-link" type="button" data-page="asma"><span class="nav-icon">ﷲ</span><span>أسماء الله الحسنى</span></button>
           <button class="side-link" type="button" data-page="tafsir"><span class="nav-icon">۝</span><span>التفسير والمعاني</span></button>
           <button class="side-link" type="button" data-page="settings"><span class="nav-icon">⚙</span><span>الإعدادات</span></button>
         </nav>
@@ -95,6 +98,8 @@
                 <button class="quick-card" type="button" data-page="listen"><span class="quick-icon">♫</span><span class="quick-title">استمع للقرآن</span><span class="quick-desc">تلاوات بصوت القرّاء</span><span class="quick-arrow">←</span></button>
                 <button class="quick-card" type="button" data-page="tafsir"><span class="quick-icon">۝</span><span class="quick-title">التفسير والمعاني</span><span class="quick-desc">تدبّر وافهم المعنى</span><span class="quick-arrow">←</span></button>
                 <button class="quick-card" type="button" data-page="bookmarks"><span class="quick-icon">☆</span><span class="quick-title">علاماتي</span><span class="quick-desc">آيات تريد العودة إليها</span><span class="quick-arrow">←</span></button>
+                <button class="quick-card quick-duas" type="button" data-page="duas"><span class="quick-icon">🤲</span><span class="quick-title">مكتبة الأدعية</span><span class="quick-desc">أدعية متنوعة لكل أحوالك</span><span class="quick-arrow">←</span></button>
+                <button class="quick-card quick-asma" type="button" data-page="asma"><span class="quick-icon">ﷲ</span><span class="quick-title">أسماء الله الحسنى</span><span class="quick-desc">تعرّف إلى الأسماء ومعانيها</span><span class="quick-arrow">←</span></button>
               </div>
             </section>
 
