@@ -9,6 +9,11 @@
   const searchButton = document.getElementById("searchTrigger");
   const mobile = window.matchMedia("(max-width: 760px)");
   const homeMarkup = view.innerHTML;
+  const spiritualData = window.ISLAMIK_SPIRITUAL_DATA || { duas: [], names: [] };
+  const duaCategories = Array.from(new Set(spiritualData.duas.map(function (item) { return item.category; })));
+  let selectedDuaCategories = read("islamik:duas:categories:v1", null);
+  if (!Array.isArray(selectedDuaCategories)) selectedDuaCategories = duaCategories.slice();
+  selectedDuaCategories = selectedDuaCategories.filter(function (category) { return duaCategories.includes(category); });
 
   const AUTH_KEYS = {
     cacheUser: "islamik:cache-user:v1",
@@ -1445,6 +1450,120 @@
     view.innerHTML = '<section class="destination-page bookmarks-page"><div class="section-heading"><div><span class="section-kicker">مواضعك المختارة</span><h2>الآيات المحفوظة</h2></div><span class="bookmark-count">' +
       ar(items.length) + ' آية</span></div>' + progressCard + '<div class="saved-ayah-list">' + list + '</div></section>';
   }
+
+  function renderDuaResults() {
+    const target = document.getElementById("duasResults");
+    const count = document.getElementById("duaCount");
+    const search = document.getElementById("duaSearch");
+    if (!target || !count) return;
+    const query = norm(search ? search.value : "");
+    const items = spiritualData.duas.filter(function (item) {
+      const categoryMatch = selectedDuaCategories.includes(item.category);
+      const searchMatch = !query || norm(item.text + " " + item.category + " " + item.source).includes(query);
+      return categoryMatch && searchMatch;
+    });
+    count.textContent = "يعرض " + ar(items.length) + " من " + ar(spiritualData.duas.length) + " دعاء";
+    if (!items.length) {
+      target.innerHTML = '<div class="spiritual-empty"><span>۞</span><h3>لا توجد أدعية مطابقة</h3><p>غيّر التصنيفات المختارة أو جرّب كلمة بحث أخرى.</p></div>';
+      return;
+    }
+    target.innerHTML = '<div class="dua-card-grid">' + items.map(function (item, index) {
+      return '<article class="dua-card"><div class="dua-card-top"><span class="dua-category-label">' + esc(item.category) +
+        '</span><span class="dua-number">' + ar(index + 1) + '</span></div><p class="dua-text">' + esc(item.text) +
+        '</p><div class="dua-card-bottom"><span class="dua-source">' + esc(item.source || "دعاء عام") +
+        '</span><button type="button" class="dua-copy-button" data-action="dua-copy" data-dua-id="' + esc(item.id) +
+        '"><span aria-hidden="true">▢</span> نسخ الدعاء</button></div></article>';
+    }).join("") + '</div>';
+  }
+
+  function renderDuasPage() {
+    const allSelected = selectedDuaCategories.length === duaCategories.length;
+    const categoryButtons = duaCategories.map(function (category) {
+      const selected = selectedDuaCategories.includes(category);
+      const categoryCount = spiritualData.duas.filter(function (item) { return item.category === category; }).length;
+      return '<button type="button" class="dua-filter-chip' + (selected ? ' is-selected' : '') +
+        '" data-action="dua-toggle-category" data-category="' + esc(category) + '" aria-pressed="' + selected + '">' +
+        '<span class="dua-chip-check">' + (selected ? '✓' : '+') + '</span><span>' + esc(category) +
+        '</span><small>' + ar(categoryCount) + '</small></button>';
+    }).join("");
+    view.innerHTML = '<section class="destination-page spiritual-page duas-page">' +
+      '<header class="spiritual-hero dua-hero"><div class="spiritual-hero-content"><span class="spiritual-eyebrow">زاد القلب والروح</span>' +
+      '<h1>الأدعية</h1><p>مجموعة واسعة من الأدعية، اختر ما تحتاج إليه أو اجمعها كلها في مكان واحد.</p>' +
+      '<div class="spiritual-stats"><span><strong>' + ar(spiritualData.duas.length) + '</strong> دعاء</span><i></i><span><strong>' +
+      ar(duaCategories.length) + '</strong> تصنيف</span></div></div><span class="spiritual-hero-symbol" aria-hidden="true">۞</span></header>' +
+      '<section class="spiritual-tools"><label class="spiritual-search"><span aria-hidden="true">⌕</span>' +
+      '<input id="duaSearch" type="search" placeholder="ابحث في نصوص الأدعية أو التصنيفات..." autocomplete="off"></label>' +
+      '<div class="dua-filter-heading"><div><span class="section-kicker">رتّب ما تريد قراءته</span><h2>اختر تصنيفات الأدعية</h2></div>' +
+      '<button type="button" class="dua-select-all' + (allSelected ? ' is-active' : '') +
+      '" data-action="duas-select-all" aria-pressed="' + allSelected + '">عرض جميع الأدعية</button></div>' +
+      '<div class="dua-category-options">' + categoryButtons + '</div></section>' +
+      '<div class="dua-results-heading"><div><span class="section-kicker">مكتبة الأدعية</span><h2>أدعية مختارة لك</h2></div>' +
+      '<span id="duaCount" class="dua-results-count"></span></div><div id="duasResults" aria-live="polite"></div>' +
+      '<p class="spiritual-footnote">تنبيه: الأدعية المصنّفة «دعاء عام» صيغ مباحة للدعاء وليست أحاديث منسوبة للنبي ﷺ. وقد ذُكر مصدر الآيات والأحاديث بجوار النصوص المنقولة.</p>' +
+      '</section>';
+    renderDuaResults();
+  }
+
+  function renderAsmaResults() {
+    const target = document.getElementById("asmaResults");
+    const count = document.getElementById("asmaCount");
+    const search = document.getElementById("asmaSearch");
+    if (!target || !count) return;
+    const query = norm(search ? search.value : "");
+    const items = spiritualData.names.filter(function (item) {
+      return !query || norm(item.name + " " + item.meaning).includes(query);
+    });
+    count.textContent = "يعرض " + ar(items.length) + " اسمًا";
+    if (!items.length) {
+      target.innerHTML = '<div class="spiritual-empty"><span>۞</span><h3>لم نعثر على اسم مطابق</h3><p>جرّب البحث بكلمة أخرى.</p></div>';
+      return;
+    }
+    target.innerHTML = '<div class="asma-grid">' + items.map(function (item) {
+      const originalIndex = spiritualData.names.indexOf(item);
+      return '<article class="asma-card"><span class="asma-number">' + ar(originalIndex + 1) +
+        '</span><h2>' + esc(item.name) + '</h2><p>' + esc(item.meaning) +
+        '</p><button type="button" data-action="asma-copy" data-name-index="' + originalIndex +
+        '" aria-label="نسخ اسم ' + esc(item.name) + '">نسخ الاسم</button></article>';
+    }).join("") + '</div>';
+  }
+
+  function renderAsmaPage() {
+    view.innerHTML = '<section class="destination-page spiritual-page asma-page">' +
+      '<header class="spiritual-hero asma-hero"><div class="spiritual-hero-content"><span class="spiritual-eyebrow">ولله الأسماء الحسنى فادعوه بها</span>' +
+      '<h1>أسماء الله الحسنى</h1><p>تعرّف إلى الأسماء ومعانيها، وتأمّل ما تدل عليه من كمال الله وجلاله ورحمته.</p>' +
+      '<div class="spiritual-stats"><span><strong>' + ar(spiritualData.names.length) + '</strong> اسمًا</span><i></i><span>معاني مختصرة</span></div>' +
+      '</div><span class="spiritual-hero-symbol" aria-hidden="true">ﷲ</span></header>' +
+      '<section class="spiritual-tools asma-tools"><label class="spiritual-search"><span aria-hidden="true">⌕</span>' +
+      '<input id="asmaSearch" type="search" placeholder="ابحث عن اسم أو معنى..." autocomplete="off"></label>' +
+      '<div class="dua-results-heading"><div><span class="section-kicker">تأمّل وتعرّف</span><h2>الأسماء ومعانيها</h2></div>' +
+      '<span id="asmaCount" class="dua-results-count"></span></div></section>' +
+      '<div id="asmaResults" aria-live="polite"></div>' +
+      '<p class="spiritual-footnote">هذه قائمة مشهورة متداولة للتعلّم والتدبّر، وليست حصرًا لجميع أسماء الله؛ فقد اختلف أهل العلم في تعيين القائمة التي تُسرد فيها الأسماء التسعة والتسعون.</p>' +
+      '</section>';
+    renderAsmaResults();
+  }
+
+  function copySpiritualText(text, successMessage) {
+    const fallback = function () {
+      const field = document.createElement("textarea");
+      field.value = text;
+      field.setAttribute("readonly", "");
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      document.body.appendChild(field);
+      field.select();
+      let copied = false;
+      try { copied = document.execCommand("copy"); } catch (_) {}
+      field.remove();
+      toast(copied ? successMessage : "تعذّر النسخ؛ حدّد النص وانسخه يدويًا.");
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        toast(successMessage);
+      }).catch(fallback);
+    } else fallback();
+  }
+
   function toggleBookmark(surahNumber, ayahNumber) {
     const surahData = state.cache.get(surahNumber);
     const pageData = state.pageCache.get(state.readerPage);
@@ -1485,7 +1604,7 @@
     if (currentPage) renderReader(currentPage, { preserveProgress: true });
   }
   function setPage(page, updateLocation) {
-    const valid = ["home", "quran", "bookmarks", "listen", "tafsir", "settings"];
+    const valid = ["home", "quran", "bookmarks", "duas", "asma", "listen", "tafsir", "settings"];
     const selected = valid.includes(page) ? page : "home";
     if (selected === "home") {
       view.innerHTML = homeMarkup;
@@ -1493,6 +1612,8 @@
     }
     else if (selected === "quran") renderQuranPage();
     else if (selected === "bookmarks") renderBookmarks();
+    else if (selected === "duas") renderDuasPage();
+    else if (selected === "asma") renderAsmaPage();
     else {
       const item = otherPages[selected] || otherPages.listen;
       view.innerHTML = '<section class="destination-page"><div class="destination-hero"><span class="destination-eyebrow">' +
@@ -1503,7 +1624,8 @@
     activeLinks(selected);
     closeDrawer();
     const titles = { home: "Islamik | القرآن الكريم", quran: "القرآن الكريم | Islamik", bookmarks: "علاماتي المحفوظة | Islamik",
-      listen: "التلاوات | Islamik", tafsir: "التفسير والمعاني | Islamik", settings: "الإعدادات | Islamik" };
+      listen: "التلاوات | Islamik", tafsir: "التفسير والمعاني | Islamik", settings: "الإعدادات | Islamik",
+      duas: "الأدعية | Islamik", asma: "أسماء الله الحسنى | Islamik" };
     document.title = titles[selected];
     if (updateLocation !== false && location.hash !== "#" + selected) history.replaceState(null, "", "#" + selected);
     view.focus({ preventScroll: true });
@@ -1568,9 +1690,30 @@
       if (removedItem) deleteBookmarkFromCloud(removedItem);
       write(KEYS.bookmarks, state.bookmarks);
       renderBookmarks();
+    } else if (action === "duas-select-all") {
+      selectedDuaCategories = duaCategories.slice();
+      write("islamik:duas:categories:v1", selectedDuaCategories);
+      renderDuasPage();
+    } else if (action === "dua-toggle-category") {
+      const category = control.dataset.category;
+      if (selectedDuaCategories.includes(category)) {
+        selectedDuaCategories = selectedDuaCategories.filter(function (item) { return item !== category; });
+      } else selectedDuaCategories = selectedDuaCategories.concat(category);
+      write("islamik:duas:categories:v1", selectedDuaCategories);
+      renderDuasPage();
+    } else if (action === "dua-copy") {
+      const dua = spiritualData.duas.find(function (item) { return item.id === control.dataset.duaId; });
+      if (dua) copySpiritualText(dua.text, "تم نسخ الدعاء.");
+    } else if (action === "asma-copy") {
+      const name = spiritualData.names[Number(control.dataset.nameIndex)];
+      if (name) copySpiritualText(name.name, "تم نسخ الاسم.");
     }
   });
-  document.addEventListener("input", function (event) { if (event.target.id === "surahFilter") renderIndex(); });
+  document.addEventListener("input", function (event) {
+    if (event.target.id === "surahFilter") renderIndex();
+    else if (event.target.id === "duaSearch") renderDuaResults();
+    else if (event.target.id === "asmaSearch") renderAsmaResults();
+  });
   document.addEventListener("change", function (event) {
     if (event.target.id === "surahSelect") loadSurah(event.target.value);
   });
@@ -1662,6 +1805,6 @@
   if (authArea) authArea.addEventListener("click", handleAuthAction);
   const initial = location.hash.replace("#", "");
   initializeAuthentication().then(function () {
-    setPage(["home", "quran", "bookmarks", "listen", "tafsir", "settings"].includes(initial) ? initial : "home", false);
+    setPage(["home", "quran", "bookmarks", "duas", "asma", "listen", "tafsir", "settings"].includes(initial) ? initial : "home", false);
   });
 })();
