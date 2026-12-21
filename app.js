@@ -1529,6 +1529,79 @@
     renderDuaResults();
   }
 
+  const TAFSIR_EDITIONS = [
+    ["ar.muyassar", "التفسير الميسر"], ["ar.jalalayn", "تفسير الجلالين"],
+    ["ar.qurtubi", "تفسير القرطبي"], ["ar.baghawi", "تفسير البغوي"],
+    ["ar.waseet", "التفسير الوسيط"], ["ar.miqbas", "تنوير المقباس"]
+  ];
+  let tafsirState = { surah: 1, ayah: 1, edition: read("islamik:tafsir:v1", "ar.muyassar") };
+
+  async function renderTafsirPage() {
+    view.innerHTML = '<section class="destination-page spiritual-page tafsir-page">' +
+      '<header class="spiritual-hero asma-hero"><div class="spiritual-hero-content"><span class="spiritual-eyebrow">تدبّر وفهم</span>' +
+      '<h1>التفسير والمعاني</h1><p>اختر السورة والآية والتفسير، واقرأ معاني كلام الله من تفاسير معتمدة.</p>' +
+      '<div class="spiritual-stats"><span><strong>١١٤</strong> سورة</span><i></i><span><strong>٦</strong> تفاسير</span></div></div>' +
+      '<span class="spiritual-hero-symbol" aria-hidden="true">۝</span></header>' +
+      '<section class="tafsir-controls">' +
+        '<label><span>السورة</span><select id="tafsirSurah"><option>تحميل السور...</option></select></label>' +
+        '<label><span>الآية</span><input id="tafsirAyah" type="number" min="1" value="1"></label>' +
+        '<label><span>التفسير</span><select id="tafsirEdition">' +
+          TAFSIR_EDITIONS.map(function (e) { return '<option value="' + e[0] + '"' + (e[0] === tafsirState.edition ? " selected" : "") + '>' + e[1] + '</option>'; }).join("") +
+        '</select></label>' +
+        '<button type="button" class="tafsir-go" data-action="tafsir-go">اعرض التفسير</button>' +
+      '</section>' +
+      '<div id="tafsirResult" aria-live="polite"><div class="spiritual-empty"><span>۝</span><h3>اختر سورة وآية</h3><p>سيظهر نص الآية وتفسيرها هنا.</p></div></div>' +
+      '</section>';
+    try {
+      if (!state.surahs.length) state.surahs = await api("/surah");
+      const select = document.getElementById("tafsirSurah");
+      if (select) {
+        select.innerHTML = state.surahs.map(function (surah) {
+          return '<option value="' + surah.number + '">' + ar(surah.number) + ' · ' + esc(surah.name) + ' (' + ar(surah.numberOfAyahs) + ' آية)</option>';
+        }).join("");
+        select.value = String(tafsirState.surah);
+      }
+      loadTafsir();
+    } catch (e) {
+      const box = document.getElementById("tafsirResult");
+      if (box) box.innerHTML = '<div class="spiritual-empty"><span>۝</span><h3>تعذّر التحميل</h3><p>تحقق من الاتصال ثم أعد المحاولة.</p></div>';
+    }
+  }
+
+  async function loadTafsir() {
+    const box = document.getElementById("tafsirResult");
+    if (!box) return;
+    const surahSelect = document.getElementById("tafsirSurah");
+    const ayahInput = document.getElementById("tafsirAyah");
+    const editionSelect = document.getElementById("tafsirEdition");
+    if (surahSelect) tafsirState.surah = Number(surahSelect.value) || 1;
+    if (ayahInput) tafsirState.ayah = Math.max(1, Number(ayahInput.value) || 1);
+    if (editionSelect) { tafsirState.edition = editionSelect.value; write("islamik:tafsir:v1", tafsirState.edition); }
+    const surahInfo = state.surahs.find(function (x) { return x.number === tafsirState.surah; });
+    if (surahInfo && tafsirState.ayah > surahInfo.numberOfAyahs) {
+      tafsirState.ayah = surahInfo.numberOfAyahs;
+      if (ayahInput) ayahInput.value = String(tafsirState.ayah);
+    }
+    box.innerHTML = '<div class="spiritual-empty"><span>۝</span><h3>جارٍ جلب التفسير...</h3></div>';
+    try {
+      const ref = tafsirState.surah + ":" + tafsirState.ayah;
+      const results = await Promise.all([api("/ayah/" + ref + "/quran-uthmani"), api("/ayah/" + ref + "/" + tafsirState.edition)]);
+      const ayahText = results[0], tafsir = results[1];
+      const editionName = (TAFSIR_EDITIONS.find(function (e) { return e[0] === tafsirState.edition; }) || [])[1] || "التفسير";
+      box.innerHTML = '<article class="tafsir-card">' +
+        '<div class="tafsir-card-head"><span>' + esc(ayahText.surah.name) + ' · الآية ' + ar(tafsirState.ayah) + '</span><span class="tafsir-edition-name">' + esc(editionName) + '</span></div>' +
+        '<p class="tafsir-ayah-text">' + esc(ayahText.text) + ' <span class="tafsir-ayah-num">﴿' + ar(tafsirState.ayah) + '﴾</span></p>' +
+        '<div class="tafsir-divider"><span>۞</span></div>' +
+        '<p class="tafsir-text">' + esc(tafsir.text) + '</p>' +
+        '<div class="tafsir-nav"><button type="button" data-action="tafsir-prev">← الآية السابقة</button>' +
+        '<button type="button" data-action="tafsir-copy">نسخ التفسير</button>' +
+        '<button type="button" data-action="tafsir-next">الآية التالية →</button></div></article>';
+      box.dataset.tafsirText = tafsir.text;
+    } catch (e) {
+      box.innerHTML = '<div class="spiritual-empty"><span>۝</span><h3>تعذّر جلب التفسير</h3><p>تحقق من الاتصال ورقم الآية ثم أعد المحاولة.</p></div>';
+    }
+  }
+
   function renderAsmaResults() {
     const target = document.getElementById("asmaResults");
     const count = document.getElementById("asmaCount");
@@ -1640,6 +1713,7 @@
     else if (selected === "bookmarks") renderBookmarks();
     else if (selected === "duas") renderDuasPage();
     else if (selected === "asma") renderAsmaPage();
+    else if (selected === "tafsir") renderTafsirPage();
     else {
       const item = otherPages[selected] || otherPages.listen;
       view.innerHTML = '<section class="destination-page"><div class="destination-hero"><span class="destination-eyebrow">' +
@@ -1768,6 +1842,25 @@
       const ayah = Math.max(1, Number(input && input.value) || 1);
       state.pendingAyah = ayah;
       loadSurah(state.selected || 1);
+    } else if (action === "tafsir-go") {
+      loadTafsir();
+    } else if (action === "tafsir-prev" || action === "tafsir-next") {
+      const surahInfo = state.surahs.find(function (x) { return x.number === tafsirState.surah; });
+      let ayah = tafsirState.ayah + (action === "tafsir-next" ? 1 : -1);
+      let surah = tafsirState.surah;
+      if (surahInfo && ayah > surahInfo.numberOfAyahs && surah < 114) { surah += 1; ayah = 1; }
+      if (ayah < 1 && surah > 1) {
+        surah -= 1;
+        const prev = state.surahs.find(function (x) { return x.number === surah; });
+        ayah = prev ? prev.numberOfAyahs : 1;
+      }
+      tafsirState.surah = surah; tafsirState.ayah = Math.max(1, ayah);
+      const ss = document.getElementById("tafsirSurah"); if (ss) ss.value = String(surah);
+      const ai = document.getElementById("tafsirAyah"); if (ai) ai.value = String(tafsirState.ayah);
+      loadTafsir();
+    } else if (action === "tafsir-copy") {
+      const box = document.getElementById("tafsirResult");
+      if (box && box.dataset.tafsirText) copySpiritualText(box.dataset.tafsirText, "تم نسخ التفسير.");
     } else if (action === "dua-more") {
       duaVisibleLimit += 48;
       renderDuaResults();
