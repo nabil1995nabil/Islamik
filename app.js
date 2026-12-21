@@ -18,6 +18,7 @@
   if (!Array.isArray(selectedDuaIds)) selectedDuaIds = [];
   let showSelectedDuasOnly = false;
   let duaVisibleLimit = 48;
+  let mushafMode = read("islamik:mushaf-mode:v1", "audio");
 
   const AUTH_KEYS = {
     cacheUser: "islamik:cache-user:v1",
@@ -1050,7 +1051,16 @@
             '<label class="surah-filter-wrap"><span aria-hidden="true">⌕</span><input id="surahFilter" type="search" placeholder="ابحث عن سورة أو رقمها" autocomplete="off"></label>' +
             '<div class="index-count" id="indexCount">جارٍ تحميل الفهرس...</div>' +
             '<div class="surah-list" id="surahList"><div class="reader-loading compact"><span class="loading-spinner"></span><span>تحميل السور...</span></div></div></aside>' +
-          '<div class="reader-column"><div class="reader-toolbar"><label class="surah-select-wrap"><span>انتقل إلى سورة</span><select id="surahSelect" aria-label="اختر سورة" disabled><option>تحميل السور...</option></select></label>' +
+          '<div class="reader-column"><div class="mushaf-modes" role="group" aria-label="طريقة قراءة المصحف">' +
+            '<button type="button" data-action="mushaf-mode" data-mode="audio" class="' + (mushafMode === "audio" ? "is-active" : "") + '"><span>♫</span> قرآن صوت وصورة</button>' +
+            '<button type="button" data-action="mushaf-mode" data-mode="text" class="' + (mushafMode === "text" ? "is-active" : "") + '"><span>۞</span> قرآن مكتوب فقط</button>' +
+            '<button type="button" data-action="mushaf-mode" data-mode="hizb" class="' + (mushafMode === "hizb" ? "is-active" : "") + '"><span>٦٠</span> القرآن ٦٠ حزباً</button></div>' +
+            '<div class="hizb-panel" id="hizbPanel"' + (mushafMode === "hizb" ? "" : " hidden") + '>' +
+              '<div class="hizb-panel-head"><div><span class="section-kicker">بدون صوت</span><h2>فهرس الأحزاب الستين</h2></div>' +
+              '<label class="hizb-ayah-jump"><span>الانتقال لآية</span><span class="hizb-ayah-row"><input id="hizbAyahInput" type="number" min="1" placeholder="رقم الآية"><button type="button" data-action="hizb-go-ayah">اذهب</button></span></label></div>' +
+              '<div class="hizb-grid">' + Array.from({length:60},function(_,i){return '<button type="button" data-action="open-hizb" data-hizb="'+(i+1)+'"><b>'+ar(i+1)+'</b><small>حزب</small></button>';}).join("") + '</div>' +
+              '<p class="hizb-note">اختر حزباً لفتحه من أوله، أو اختر السورة من القائمة أسفله ثم رقم الآية.</p></div>' +
+            '<div class="reader-toolbar"><label class="surah-select-wrap"><span>انتقل إلى سورة</span><select id="surahSelect" aria-label="اختر سورة" disabled><option>تحميل السور...</option></select></label>' +
             '<div class="font-tools" aria-label="حجم خط الآيات"><button type="button" data-action="font-down" aria-label="تصغير الخط">A−</button><span>حجم الخط</span><button type="button" data-action="font-up" aria-label="تكبير الخط">A+</button></div></div>' +
             '<div id="readerContent" class="reader-content" aria-live="polite"><div class="reader-loading"><span class="loading-spinner"></span><strong>تهيئة المصحف</strong><span>نجهّز فهرس السور للقراءة.</span></div></div></div></div>' +
         '<p class="quran-source-note">النص العربي بالرسم العثماني · مصدر البيانات: <a href="https://alquran.cloud/api" target="_blank" rel="noopener noreferrer">AlQuran Cloud API</a></p>' +
@@ -1731,6 +1741,33 @@
       const showButton = document.getElementById("showSelectedDuas");
       if (showButton) showButton.disabled = selectedDuaIds.length === 0;
       renderDuaResults();
+    } else if (action === "mushaf-mode") {
+      mushafMode = control.dataset.mode;
+      write("islamik:mushaf-mode:v1", mushafMode);
+      document.querySelectorAll(".mushaf-modes button").forEach(function (b) { b.classList.toggle("is-active", b.dataset.mode === mushafMode); });
+      const panel = document.getElementById("hizbPanel");
+      if (panel) panel.hidden = mushafMode !== "hizb";
+      const dock = document.getElementById("audioPlayerDock");
+      if (mushafMode !== "audio") { playerState.audio.pause(); if (dock) dock.style.display = "none"; }
+      else if (dock) dock.style.display = "";
+      document.querySelectorAll(".reader-start-surah").forEach(function (b) { b.style.display = mushafMode === "audio" ? "" : "none"; });
+    } else if (action === "open-hizb") {
+      const hizb = Number(control.dataset.hizb);
+      control.disabled = true;
+      fetch("https://api.alquran.cloud/v1/hizbQuarter/" + ((hizb - 1) * 4 + 1))
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          const first = data && data.data && data.data.ayahs && data.data.ayahs[0];
+          if (!first) throw new Error("hizb");
+          state.pendingAyah = first.numberInSurah;
+          loadSurah(first.surah.number);
+        })
+        .catch(function () { control.disabled = false; });
+    } else if (action === "hizb-go-ayah") {
+      const input = document.getElementById("hizbAyahInput");
+      const ayah = Math.max(1, Number(input && input.value) || 1);
+      state.pendingAyah = ayah;
+      loadSurah(state.selected || 1);
     } else if (action === "dua-more") {
       duaVisibleLimit += 48;
       renderDuaResults();
