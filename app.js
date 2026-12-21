@@ -1548,6 +1548,7 @@
       '<input id="asmaSearch" type="search" placeholder="ابحث عن اسم أو معنى..." autocomplete="off"></label>' +
       '<div class="dua-results-heading"><div><span class="section-kicker">تأمّل وتعرّف</span><h2>الأسماء ومعانيها</h2></div>' +
       '<span id="asmaCount" class="dua-results-count"></span></div></section>' +
+      (function(){var d=new Date();var idx=(d.getFullYear()*372+d.getMonth()*31+d.getDate())%spiritualData.names.length;var n=spiritualData.names[idx];return '<div class="asma-daily"><small>اسم اليوم · '+ar(idx+1)+'</small><h2>'+esc(n.name)+'</h2><p>'+esc(n.meaning)+'</p></div>';})() +
       '<div id="asmaResults" aria-live="polite"></div>' +
       '<p class="spiritual-footnote">هذه قائمة مشهورة متداولة للتعلّم والتدبّر، وليست حصرًا لجميع أسماء الله؛ فقد اختلف أهل العلم في تعيين القائمة التي تُسرد فيها الأسماء التسعة والتسعون.</p>' +
       '</section>';
