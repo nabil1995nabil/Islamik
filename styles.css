@@ -825,3 +825,60 @@ body.player-visible .site-shell { padding-bottom:230px; }
   .dua-card-actions { gap:5px; }
   .dua-pick-button,.dua-copy-button { padding-inline:8px; font-size:9px; }
 }
+
+/* Premium emerald & gold design upgrade */
+:root{--green:#0e6b4f;--green-dark:#084c37;--gold:#c39a3b;--line:#e7e2d2}
+body{background:#fbf9f2}
+.site-shell{background:
+  radial-gradient(560px 300px at 88% -60px,rgba(195,154,59,.14),transparent 65%),
+  radial-gradient(520px 300px at 4% 30%,rgba(14,107,79,.1),transparent 65%),
+  linear-gradient(180deg,#fffdf6,#f8f5ea)}
+.topbar{background:rgba(255,253,246,.9);border-bottom-color:#eee5cc}
+.brand-mark{background:linear-gradient(145deg,#12805f,#07402e);box-shadow:0 8px 20px rgba(8,76,55,.3);
+  border-radius:50% 50% 14px 14px}
+.welcome-panel{position:relative;overflow:hidden;border-radius:34px!important;
+  background:radial-gradient(480px 260px at 85% -40px,rgba(195,154,59,.35),transparent 65%),
+  linear-gradient(155deg,#0b5c43,#073d2c 70%)!important;color:#fdfaf0;
+  box-shadow:0 28px 60px rgba(7,61,44,.35);border:1px solid rgba(195,154,59,.4)}
+.welcome-panel::before{content:"۞";position:absolute;inset-inline-end:-30px;top:-55px;font-size:230px;
+  color:rgba(255,255,255,.05);pointer-events:none;line-height:1}
+.welcome-panel h1{color:#fff!important}
+.welcome-panel h1 em{color:#e8c877!important;font-style:normal}
+.welcome-panel p{color:#d9ecdf!important}
+.eyebrow{color:#e8c877!important}
+.primary-button{background:linear-gradient(135deg,#d9b45c,#b98a2e)!important;color:#2a1f05!important;border:0!important;
+  border-radius:99px!important;padding:13px 26px!important;font-weight:800;box-shadow:0 12px 26px rgba(185,138,46,.4)}
+.welcome-bottom{color:#bcd8c6!important}
+.verse-card{background:linear-gradient(160deg,#fffef9,#fbf6e7)!important;border:1px solid #ecdfba!important;
+  border-radius:26px!important;box-shadow:0 16px 40px rgba(150,118,40,.12);position:relative;overflow:hidden}
+.verse-card::before{content:"";position:absolute;inset:10px;border:1px solid rgba(195,154,59,.35);border-radius:19px;pointer-events:none}
+.verse-text{color:#0b4a36!important}
+.verse-meta{color:#a07c2c!important;font-weight:700}
+.quick-grid{gap:14px}
+.quick-card{background:#fff!important;border:1px solid #eee5cc!important;border-radius:22px!important;
+  padding:20px 16px!important;transition:transform .2s,box-shadow .2s;text-align:start}
+.quick-card:hover{transform:translateY(-3px);box-shadow:0 16px 34px rgba(14,107,79,.14)}
+.quick-icon{width:48px;height:48px;display:grid;place-items:center;font-size:22px;color:#fff;
+  background:linear-gradient(145deg,#12805f,#07402e);border-radius:50% 50% 15px 15px;
+  box-shadow:0 8px 18px rgba(8,76,55,.28);margin-bottom:10px}
+.quick-duas .quick-icon{background:linear-gradient(145deg,#d9b45c,#a87c24)}
+.quick-asma .quick-icon{background:linear-gradient(145deg,#5b4a8a,#372a5e)}
+.quick-title{color:#123c2d!important;font-weight:800}
+.quick-desc{color:#7d8a7a!important}
+.quick-arrow{color:#c39a3b!important}
+.continue-card{background:linear-gradient(150deg,#0b5c43,#073d2c)!important;border-radius:26px!important;color:#fdfaf0;
+  border:1px solid rgba(195,154,59,.4)}
+.continue-card h2{color:#fff!important}.continue-card p{color:#d9ecdf!important}
+.continue-card .section-kicker{color:#e8c877!important}
+.continue-card .text-button{color:#e8c877!important;font-weight:800}
+.side-link{border-radius:14px!important}
+.side-link.is-active{background:linear-gradient(135deg,#0e6b4f,#084c37)!important;color:#fff!important;
+  box-shadow:0 8px 20px rgba(8,76,55,.3)}
+.sidebar-quote{background:#fbf6e7!important;border:1px solid #ecdfba!important;border-radius:18px}
+.bottom-nav{background:rgba(255,253,246,.94)!important;backdrop-filter:blur(16px);
+  border:1px solid #eee5cc!important;border-radius:24px!important;
+  box-shadow:0 16px 40px rgba(60,48,10,.16);margin:0 12px 12px}
+.bottom-link{border-radius:16px!important;color:#7d8a7a}
+.bottom-link.is-active{background:linear-gradient(135deg,#0e6b4f,#084c37)!important;color:#fff!important}
+.section-kicker{color:#a07c2c!important;font-weight:800}
+.section-heading h2{color:#123c2d!important}
