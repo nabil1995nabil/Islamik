@@ -17,6 +17,8 @@
   let selectedDuaIds = read("islamik:duas:selected:v1", []);
   if (!Array.isArray(selectedDuaIds)) selectedDuaIds = [];
   let showSelectedDuasOnly = false;
+  let duaVisibleLimit = 48;
+  let mushafMode = read("islamik:mushaf-mode:v1", "audio");
 
   const AUTH_KEYS = {
     cacheUser: "islamik:cache-user:v1",
@@ -1049,7 +1051,16 @@
             '<label class="surah-filter-wrap"><span aria-hidden="true">⌕</span><input id="surahFilter" type="search" placeholder="ابحث عن سورة أو رقمها" autocomplete="off"></label>' +
             '<div class="index-count" id="indexCount">جارٍ تحميل الفهرس...</div>' +
             '<div class="surah-list" id="surahList"><div class="reader-loading compact"><span class="loading-spinner"></span><span>تحميل السور...</span></div></div></aside>' +
-          '<div class="reader-column"><div class="reader-toolbar"><label class="surah-select-wrap"><span>انتقل إلى سورة</span><select id="surahSelect" aria-label="اختر سورة" disabled><option>تحميل السور...</option></select></label>' +
+          '<div class="reader-column"><div class="mushaf-modes" role="group" aria-label="طريقة قراءة المصحف">' +
+            '<button type="button" data-action="mushaf-mode" data-mode="audio" class="' + (mushafMode === "audio" ? "is-active" : "") + '"><span>♫</span> قرآن صوت وصورة</button>' +
+            '<button type="button" data-action="mushaf-mode" data-mode="text" class="' + (mushafMode === "text" ? "is-active" : "") + '"><span>۞</span> قرآن مكتوب فقط</button>' +
+            '<button type="button" data-action="mushaf-mode" data-mode="hizb" class="' + (mushafMode === "hizb" ? "is-active" : "") + '"><span>٦٠</span> القرآن ٦٠ حزباً</button></div>' +
+            '<div class="hizb-panel" id="hizbPanel"' + (mushafMode === "hizb" ? "" : " hidden") + '>' +
+              '<div class="hizb-panel-head"><div><span class="section-kicker">بدون صوت</span><h2>فهرس الأحزاب الستين</h2></div>' +
+              '<label class="hizb-ayah-jump"><span>الانتقال لآية</span><span class="hizb-ayah-row"><input id="hizbAyahInput" type="number" min="1" placeholder="رقم الآية"><button type="button" data-action="hizb-go-ayah">اذهب</button></span></label></div>' +
+              '<div class="hizb-grid">' + Array.from({length:60},function(_,i){return '<button type="button" data-action="open-hizb" data-hizb="'+(i+1)+'"><b>'+ar(i+1)+'</b><small>حزب</small></button>';}).join("") + '</div>' +
+              '<p class="hizb-note">اختر حزباً لفتحه من أوله، أو اختر السورة من القائمة أسفله ثم رقم الآية.</p></div>' +
+            '<div class="reader-toolbar"><label class="surah-select-wrap"><span>انتقل إلى سورة</span><select id="surahSelect" aria-label="اختر سورة" disabled><option>تحميل السور...</option></select></label>' +
             '<div class="font-tools" aria-label="حجم خط الآيات"><button type="button" data-action="font-down" aria-label="تصغير الخط">A−</button><span>حجم الخط</span><button type="button" data-action="font-up" aria-label="تكبير الخط">A+</button></div></div>' +
             '<div id="readerContent" class="reader-content" aria-live="polite"><div class="reader-loading"><span class="loading-spinner"></span><strong>تهيئة المصحف</strong><span>نجهّز فهرس السور للقراءة.</span></div></div></div></div>' +
         '<p class="quran-source-note">النص العربي بالرسم العثماني · مصدر البيانات: <a href="https://alquran.cloud/api" target="_blank" rel="noopener noreferrer">AlQuran Cloud API</a></p>' +
@@ -1466,14 +1477,14 @@
       const selectedMatch = !showSelectedDuasOnly || selectedDuaIds.includes(item.id);
       return categoryMatch && searchMatch && selectedMatch;
     });
-    count.textContent = "يعرض " + ar(items.length) + " من " + ar(spiritualData.duas.length) + " دعاء";
+    count.textContent = "يعرض " + ar(Math.min(items.length, duaVisibleLimit)) + " من " + ar(items.length) + " دعاء";
     if (!items.length) {
       const emptyTitle = showSelectedDuasOnly ? "لم تختر أدعية بعد" : "لا توجد أدعية مطابقة";
       const emptyHint = showSelectedDuasOnly ? "اختر الأدعية التي تريدها من القائمة، ثم اعرض مختاراتك." : "غيّر التصنيفات المختارة أو جرّب كلمة بحث أخرى.";
       target.innerHTML = '<div class="spiritual-empty"><span>۞</span><h3>' + emptyTitle + '</h3><p>' + emptyHint + '</p></div>';
       return;
     }
-    target.innerHTML = '<div class="dua-card-grid">' + items.map(function (item, index) {
+    target.innerHTML = '<div class="dua-card-grid">' + items.slice(0, duaVisibleLimit).map(function (item, index) {
       return '<article class="dua-card"><div class="dua-card-top"><span class="dua-category-label">' + esc(item.category) +
         '</span><span class="dua-number">' + ar(index + 1) + '</span></div><p class="dua-text">' + esc(item.text) +
         '</p><div class="dua-card-bottom"><span class="dua-source">' + esc(item.source || "دعاء عام") +
@@ -1481,7 +1492,8 @@
         '" data-action="dua-select-toggle" data-dua-id="' + esc(item.id) + '" aria-pressed="' + selectedDuaIds.includes(item.id) + '">' +
         (selectedDuaIds.includes(item.id) ? "✓ مختار" : "＋ اختيار") + '</button><button type="button" class="dua-copy-button" data-action="dua-copy" data-dua-id="' + esc(item.id) +
         '"><span aria-hidden="true">▢</span> نسخ</button></div></div></article>';
-    }).join("") + '</div>';
+    }).join("") + '</div>' + (items.length > duaVisibleLimit
+      ? '<button type="button" class="dua-more-button" data-action="dua-more">عرض المزيد من الأدعية (' + ar(items.length - duaVisibleLimit) + ' متبقٍ)</button>' : '');
   }
 
   function renderDuasPage() {
@@ -1507,7 +1519,9 @@
       '" ' + (selectedDuaIds.length ? '' : 'disabled') + '>عرض مختاراتي <span id="duasSelectedCount">' + ar(selectedDuaIds.length) + '</span></button>' +
       '<button type="button" class="dua-select-all' + (allSelected && !showSelectedDuasOnly ? ' is-active' : '') +
       '" data-action="duas-select-all" aria-pressed="' + (allSelected && !showSelectedDuasOnly) + '">عرض جميع الأدعية</button></div></div>' +
-      '<div class="dua-category-options">' + categoryButtons + '</div></section>' +
+      '<details class="dua-dropdown"><summary><span>اختياراتي والتصنيفات</span><small>' + ar(selectedDuaCategories.length) + ' تصنيف · ' + ar(selectedDuaIds.length) + ' دعاء مختار</small></summary>' +
+      '<div class="dua-category-options">' + categoryButtons + '</div></details></section>' +
+      (function(){var d=new Date();var idx=(d.getFullYear()*372+d.getMonth()*31+d.getDate()*7)%spiritualData.duas.length;var dua=spiritualData.duas[idx];return '<div class="asma-daily dua-daily"><small>دعاء اليوم · '+esc(dua.category)+'</small><p class="dua-daily-text">'+esc(dua.text)+'</p><button type="button" class="dua-copy-button" data-action="dua-copy" data-dua-id="'+esc(dua.id)+'">نسخ دعاء اليوم</button></div>';})() +
       '<div class="dua-results-heading"><div><span class="section-kicker">مكتبة الأدعية</span><h2>أدعية مختارة لك</h2></div>' +
       '<span id="duaCount" class="dua-results-count"></span></div><div id="duasResults" aria-live="polite"></div>' +
       '<p class="spiritual-footnote">تنبيه: الأدعية المصنّفة «دعاء عام» صيغ مباحة للدعاء وليست أحاديث منسوبة للنبي ﷺ. وقد ذُكر مصدر الآيات والأحاديث بجوار النصوص المنقولة.</p>' +
@@ -1548,6 +1562,7 @@
       '<input id="asmaSearch" type="search" placeholder="ابحث عن اسم أو معنى..." autocomplete="off"></label>' +
       '<div class="dua-results-heading"><div><span class="section-kicker">تأمّل وتعرّف</span><h2>الأسماء ومعانيها</h2></div>' +
       '<span id="asmaCount" class="dua-results-count"></span></div></section>' +
+      (function(){var d=new Date();var idx=(d.getFullYear()*372+d.getMonth()*31+d.getDate())%spiritualData.names.length;var n=spiritualData.names[idx];return '<div class="asma-daily"><small>اسم اليوم · '+ar(idx+1)+'</small><h2>'+esc(n.name)+'</h2><p>'+esc(n.meaning)+'</p></div>';})() +
       '<div id="asmaResults" aria-live="polite"></div>' +
       '<p class="spiritual-footnote">هذه قائمة مشهورة متداولة للتعلّم والتدبّر، وليست حصرًا لجميع أسماء الله؛ فقد اختلف أهل العلم في تعيين القائمة التي تُسرد فيها الأسماء التسعة والتسعون.</p>' +
       '</section>';
@@ -1726,6 +1741,36 @@
       const showButton = document.getElementById("showSelectedDuas");
       if (showButton) showButton.disabled = selectedDuaIds.length === 0;
       renderDuaResults();
+    } else if (action === "mushaf-mode") {
+      mushafMode = control.dataset.mode;
+      write("islamik:mushaf-mode:v1", mushafMode);
+      document.querySelectorAll(".mushaf-modes button").forEach(function (b) { b.classList.toggle("is-active", b.dataset.mode === mushafMode); });
+      const panel = document.getElementById("hizbPanel");
+      if (panel) panel.hidden = mushafMode !== "hizb";
+      const dock = document.getElementById("audioPlayerDock");
+      if (mushafMode !== "audio") { playerState.audio.pause(); if (dock) dock.style.display = "none"; }
+      else if (dock) dock.style.display = "";
+      document.querySelectorAll(".reader-start-surah").forEach(function (b) { b.style.display = mushafMode === "audio" ? "" : "none"; });
+    } else if (action === "open-hizb") {
+      const hizb = Number(control.dataset.hizb);
+      control.disabled = true;
+      fetch("https://api.alquran.cloud/v1/hizbQuarter/" + ((hizb - 1) * 4 + 1))
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          const first = data && data.data && data.data.ayahs && data.data.ayahs[0];
+          if (!first) throw new Error("hizb");
+          state.pendingAyah = first.numberInSurah;
+          loadSurah(first.surah.number);
+        })
+        .catch(function () { control.disabled = false; });
+    } else if (action === "hizb-go-ayah") {
+      const input = document.getElementById("hizbAyahInput");
+      const ayah = Math.max(1, Number(input && input.value) || 1);
+      state.pendingAyah = ayah;
+      loadSurah(state.selected || 1);
+    } else if (action === "dua-more") {
+      duaVisibleLimit += 48;
+      renderDuaResults();
     } else if (action === "dua-copy") {
       const dua = spiritualData.duas.find(function (item) { return item.id === control.dataset.duaId; });
       if (dua) copySpiritualText(dua.text, "تم نسخ الدعاء.");
@@ -1736,7 +1781,7 @@
   });
   document.addEventListener("input", function (event) {
     if (event.target.id === "surahFilter") renderIndex();
-    else if (event.target.id === "duaSearch") renderDuaResults();
+    else if (event.target.id === "duaSearch") { duaVisibleLimit = 48; renderDuaResults(); }
     else if (event.target.id === "asmaSearch") renderAsmaResults();
   });
   document.addEventListener("change", function (event) {
