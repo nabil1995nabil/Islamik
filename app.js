@@ -17,6 +17,7 @@
   let selectedDuaIds = read("islamik:duas:selected:v1", []);
   if (!Array.isArray(selectedDuaIds)) selectedDuaIds = [];
   let showSelectedDuasOnly = false;
+  let duaVisibleLimit = 48;
 
   const AUTH_KEYS = {
     cacheUser: "islamik:cache-user:v1",
@@ -1466,14 +1467,14 @@
       const selectedMatch = !showSelectedDuasOnly || selectedDuaIds.includes(item.id);
       return categoryMatch && searchMatch && selectedMatch;
     });
-    count.textContent = "يعرض " + ar(items.length) + " من " + ar(spiritualData.duas.length) + " دعاء";
+    count.textContent = "يعرض " + ar(Math.min(items.length, duaVisibleLimit)) + " من " + ar(items.length) + " دعاء";
     if (!items.length) {
       const emptyTitle = showSelectedDuasOnly ? "لم تختر أدعية بعد" : "لا توجد أدعية مطابقة";
       const emptyHint = showSelectedDuasOnly ? "اختر الأدعية التي تريدها من القائمة، ثم اعرض مختاراتك." : "غيّر التصنيفات المختارة أو جرّب كلمة بحث أخرى.";
       target.innerHTML = '<div class="spiritual-empty"><span>۞</span><h3>' + emptyTitle + '</h3><p>' + emptyHint + '</p></div>';
       return;
     }
-    target.innerHTML = '<div class="dua-card-grid">' + items.map(function (item, index) {
+    target.innerHTML = '<div class="dua-card-grid">' + items.slice(0, duaVisibleLimit).map(function (item, index) {
       return '<article class="dua-card"><div class="dua-card-top"><span class="dua-category-label">' + esc(item.category) +
         '</span><span class="dua-number">' + ar(index + 1) + '</span></div><p class="dua-text">' + esc(item.text) +
         '</p><div class="dua-card-bottom"><span class="dua-source">' + esc(item.source || "دعاء عام") +
@@ -1481,7 +1482,8 @@
         '" data-action="dua-select-toggle" data-dua-id="' + esc(item.id) + '" aria-pressed="' + selectedDuaIds.includes(item.id) + '">' +
         (selectedDuaIds.includes(item.id) ? "✓ مختار" : "＋ اختيار") + '</button><button type="button" class="dua-copy-button" data-action="dua-copy" data-dua-id="' + esc(item.id) +
         '"><span aria-hidden="true">▢</span> نسخ</button></div></div></article>';
-    }).join("") + '</div>';
+    }).join("") + '</div>' + (items.length > duaVisibleLimit
+      ? '<button type="button" class="dua-more-button" data-action="dua-more">عرض المزيد من الأدعية (' + ar(items.length - duaVisibleLimit) + ' متبقٍ)</button>' : '');
   }
 
   function renderDuasPage() {
@@ -1507,7 +1509,9 @@
       '" ' + (selectedDuaIds.length ? '' : 'disabled') + '>عرض مختاراتي <span id="duasSelectedCount">' + ar(selectedDuaIds.length) + '</span></button>' +
       '<button type="button" class="dua-select-all' + (allSelected && !showSelectedDuasOnly ? ' is-active' : '') +
       '" data-action="duas-select-all" aria-pressed="' + (allSelected && !showSelectedDuasOnly) + '">عرض جميع الأدعية</button></div></div>' +
-      '<div class="dua-category-options">' + categoryButtons + '</div></section>' +
+      '<details class="dua-dropdown"><summary><span>اختياراتي والتصنيفات</span><small>' + ar(selectedDuaCategories.length) + ' تصنيف · ' + ar(selectedDuaIds.length) + ' دعاء مختار</small></summary>' +
+      '<div class="dua-category-options">' + categoryButtons + '</div></details></section>' +
+      (function(){var d=new Date();var idx=(d.getFullYear()*372+d.getMonth()*31+d.getDate()*7)%spiritualData.duas.length;var dua=spiritualData.duas[idx];return '<div class="asma-daily dua-daily"><small>دعاء اليوم · '+esc(dua.category)+'</small><p class="dua-daily-text">'+esc(dua.text)+'</p><button type="button" class="dua-copy-button" data-action="dua-copy" data-dua-id="'+esc(dua.id)+'">نسخ دعاء اليوم</button></div>';})() +
       '<div class="dua-results-heading"><div><span class="section-kicker">مكتبة الأدعية</span><h2>أدعية مختارة لك</h2></div>' +
       '<span id="duaCount" class="dua-results-count"></span></div><div id="duasResults" aria-live="polite"></div>' +
       '<p class="spiritual-footnote">تنبيه: الأدعية المصنّفة «دعاء عام» صيغ مباحة للدعاء وليست أحاديث منسوبة للنبي ﷺ. وقد ذُكر مصدر الآيات والأحاديث بجوار النصوص المنقولة.</p>' +
@@ -1727,6 +1731,9 @@
       const showButton = document.getElementById("showSelectedDuas");
       if (showButton) showButton.disabled = selectedDuaIds.length === 0;
       renderDuaResults();
+    } else if (action === "dua-more") {
+      duaVisibleLimit += 48;
+      renderDuaResults();
     } else if (action === "dua-copy") {
       const dua = spiritualData.duas.find(function (item) { return item.id === control.dataset.duaId; });
       if (dua) copySpiritualText(dua.text, "تم نسخ الدعاء.");
@@ -1737,7 +1744,7 @@
   });
   document.addEventListener("input", function (event) {
     if (event.target.id === "surahFilter") renderIndex();
-    else if (event.target.id === "duaSearch") renderDuaResults();
+    else if (event.target.id === "duaSearch") { duaVisibleLimit = 48; renderDuaResults(); }
     else if (event.target.id === "asmaSearch") renderAsmaResults();
   });
   document.addEventListener("change", function (event) {

@@ -911,3 +911,23 @@ body{background:#fbf9f2}
   border-radius:99px!important;padding:6px 16px!important;font-weight:800;font-size:12px}
 .asma-card button:hover{background:#0e6b4f!important;color:#fff!important}
 @media(max-width:640px){.asma-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.asma-daily h2{font-size:34px}}
+
+/* Duas page upgrade */
+.dua-hero{background:radial-gradient(440px 240px at 85% -40px,rgba(195,154,59,.4),transparent 65%),
+  linear-gradient(155deg,#0b5c43,#073d2c 72%)!important;color:#fdfaf0!important;border:1px solid rgba(195,154,59,.45)!important;border-radius:30px!important}
+.dua-hero h1{color:#fff!important}.dua-hero p,.dua-hero .spiritual-stats{color:#d9ecdf!important}
+.dua-hero .spiritual-stats strong{color:#e8c877!important}
+.dua-dropdown{margin-top:14px;background:#fff;border:1px solid #eee0ba;border-radius:18px;overflow:hidden}
+.dua-dropdown summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;
+  padding:15px 18px;font-weight:800;color:#0b4a36}
+.dua-dropdown summary::-webkit-details-marker{display:none}
+.dua-dropdown summary small{color:#a07c2c;font-weight:700}
+.dua-dropdown summary::after{content:"▾";color:#c39a3b;font-size:18px}
+.dua-dropdown[open ] summary::after{content:"▴"}
+.dua-dropdown .dua-category-options{padding:0 14px 16px}
+.dua-daily-text{font-size:21px;line-height:2;color:#0b4a36!important;margin:8px 0 12px!important}
+.dua-more-button{display:block;margin:20px auto 6px;border:0;border-radius:99px;padding:13px 30px;
+  background:linear-gradient(135deg,#0e6b4f,#084c37);color:#fff;font-weight:800;box-shadow:0 10px 24px rgba(8,76,55,.3)}
+.dua-card{background:linear-gradient(170deg,#fffef9,#fdf8ec)!important;border:1px solid #eee0ba!important;border-radius:20px!important}
+.dua-category-label{color:#a07c2c!important;font-weight:800}
+.dua-text{color:#23402f!important;line-height:2!important}
